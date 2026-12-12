@@ -160,6 +160,8 @@ class FacultyRead(FacultyBase):
     qualified_subjects: List[QualifiedSubjectSummary] = Field(default_factory=list)
     availability_windows: List[AvailabilityWindowSchema] = Field(default_factory=list)
     has_account: bool = False
+    can_delete: bool = True
+    delete_block_reason: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

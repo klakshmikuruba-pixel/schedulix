@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
@@ -9,12 +9,15 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.core.security import hash_password
 from app.database.session import get_db
 from app.models import (
+    AuditLog,
     Department,
     Faculty,
     FacultyAvailability,
+    FacultyRequest,
     FacultySubjectQualification,
     Subject,
     TimetableSession,
+    UnavailabilityReport,
     User,
 )
 from app.schemas.academic import (
@@ -36,7 +39,73 @@ router = APIRouter(
 )
 
 
-def _to_faculty_read(fac: Faculty) -> FacultyRead:
+def _inspect_faculty_dependencies(
+    db: Session, fac: Faculty
+) -> Tuple[bool, Optional[str]]:
+    """
+    Determine whether a faculty record can be permanently deleted without losing
+    timetable sessions, requests, unavailability/conflict reports, or operational history.
+    """
+    reasons: List[str] = []
+
+    session_count = (
+        db.query(TimetableSession.id).filter(TimetableSession.faculty_id == fac.id).count()
+    )
+    if session_count:
+        reasons.append(f"{session_count} scheduled timetable session(s)")
+
+    request_count = (
+        db.query(FacultyRequest.id).filter(FacultyRequest.faculty_id == fac.id).count()
+    )
+    if request_count:
+        reasons.append(f"{request_count} faculty request(s)")
+
+    unavail_count = (
+        db.query(UnavailabilityReport.id)
+        .filter(UnavailabilityReport.faculty_id == fac.id)
+        .count()
+    )
+    if unavail_count:
+        reasons.append(f"{unavail_count} unavailability report(s)")
+
+    has_login_history = bool(fac.user_account and fac.user_account.last_login_at is not None)
+    if not has_login_history:
+        has_login_history = (
+            db.query(AuditLog.id)
+            .filter(AuditLog.entity_type == "auth", AuditLog.actor == fac.email)
+            .first()
+            is not None
+        )
+    if has_login_history:
+        reasons.append("portal login history")
+
+    ops_audit_count = (
+        db.query(AuditLog.id)
+        .filter(
+            or_(
+                AuditLog.actor == fac.email,
+                (
+                    (AuditLog.entity_type == "faculty")
+                    & (AuditLog.entity_id == str(fac.id))
+                    & (AuditLog.action.in_(("deactivate", "reactivate")))
+                ),
+            )
+        )
+        .count()
+    )
+    if ops_audit_count and not has_login_history:
+        reasons.append("institutional audit history")
+
+    if reasons:
+        detail = ", ".join(reasons)
+        return (
+            False,
+            f"Cannot permanently delete faculty '{fac.name}' because dependent/historical records exist ({detail}). Deactivate this faculty member instead to preserve institutional history.",
+        )
+    return True, None
+
+
+def _to_faculty_read(fac: Faculty, db: Optional[Session] = None) -> FacultyRead:
     qual_subjects = [
         QualifiedSubjectSummary(id=q.subject.id, code=q.subject.code, name=q.subject.name)
         for q in fac.qualifications
@@ -52,6 +121,11 @@ def _to_faculty_read(fac: Faculty) -> FacultyRead:
         )
         for w in fac.availability_windows
     ]
+    can_delete = True
+    delete_block_reason: Optional[str] = None
+    if db is not None:
+        can_delete, delete_block_reason = _inspect_faculty_dependencies(db, fac)
+
     return FacultyRead(
         id=fac.id,
         name=fac.name,
@@ -68,6 +142,8 @@ def _to_faculty_read(fac: Faculty) -> FacultyRead:
         qualified_subjects=qual_subjects,
         availability_windows=avail_windows,
         has_account=fac.user_account is not None,
+        can_delete=can_delete,
+        delete_block_reason=delete_block_reason,
         created_at=fac.created_at,
         updated_at=fac.updated_at,
     )
@@ -127,7 +203,7 @@ def list_faculty(
             )
         )
     rows = query.order_by(Faculty.name.asc()).all()
-    return [_to_faculty_read(f) for f in rows]
+    return [_to_faculty_read(f, db) for f in rows]
 
 
 @router.get("/{faculty_id}", response_model=FacultyRead)
@@ -145,7 +221,7 @@ def get_faculty(faculty_id: int, db: Session = Depends(get_db)) -> FacultyRead:
     )
     if not fac:
         raise NotFoundError("Faculty", faculty_id)
-    return _to_faculty_read(fac)
+    return _to_faculty_read(fac, db)
 
 
 @router.post("", response_model=FacultyRead, status_code=status.HTTP_201_CREATED)
@@ -304,18 +380,88 @@ def provision_faculty_account(
     )
 
 
-@router.delete("/{faculty_id}", response_model=DeleteResponse)
-def delete_faculty(faculty_id: int, db: Session = Depends(get_db)) -> DeleteResponse:
+@router.post("/{faculty_id}/deactivate", response_model=FacultyRead)
+def deactivate_faculty(
+    faculty_id: int,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FacultyRead:
+    """Deactivate a faculty member while preserving all historical sessions, requests, audit logs, and login credentials."""
     fac = db.get(Faculty, faculty_id)
     if not fac:
         raise NotFoundError("Faculty", faculty_id)
-    session_count = db.query(TimetableSession).filter(TimetableSession.faculty_id == faculty_id).count()
-    if session_count:
-        raise ConflictError(
-            f"Cannot delete faculty '{fac.name}' because they are assigned to {session_count} scheduled session(s)."
-        )
+    fac.status = "inactive"
+    record_audit_log(
+        db,
+        entity_type="faculty",
+        entity_id=fac.id,
+        action="deactivate",
+        actor=current_user.email,
+        summary=f"Deactivated faculty {fac.name} ({fac.email})",
+        details={"faculty_id": fac.id, "email": fac.email, "previous_status": "active"},
+    )
+    db.commit()
+    return get_faculty(faculty_id, db)
+
+
+@router.post("/{faculty_id}/reactivate", response_model=FacultyRead)
+def reactivate_faculty(
+    faculty_id: int,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FacultyRead:
+    """Reactivate an inactive faculty member and restore login eligibility without altering history or credentials."""
+    fac = db.get(Faculty, faculty_id)
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+    fac.status = "active"
+    record_audit_log(
+        db,
+        entity_type="faculty",
+        entity_id=fac.id,
+        action="reactivate",
+        actor=current_user.email,
+        summary=f"Reactivated faculty {fac.name} ({fac.email})",
+        details={"faculty_id": fac.id, "email": fac.email},
+    )
+    db.commit()
+    return get_faculty(faculty_id, db)
+
+
+@router.delete("/{faculty_id}", response_model=DeleteResponse)
+def delete_faculty(
+    faculty_id: int,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> DeleteResponse:
+    fac = (
+        db.query(Faculty)
+        .options(joinedload(Faculty.user_account))
+        .filter(Faculty.id == faculty_id)
+        .first()
+    )
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+
+    can_delete, block_reason = _inspect_faculty_dependencies(db, fac)
+    if not can_delete:
+        raise ConflictError(block_reason or "Faculty has dependent records. Deactivate instead.")
+
     name = fac.name
+    email = fac.email
+    if fac.user_account is not None:
+        # Remove unused linked user account cleanly so no orphan login remains
+        db.delete(fac.user_account)
+        db.flush()
+
     db.delete(fac)
-    record_audit_log(db, "faculty", faculty_id, "delete", f"Deleted faculty {name}")
+    record_audit_log(
+        db,
+        entity_type="faculty",
+        entity_id=faculty_id,
+        action="delete",
+        actor=current_user.email,
+        summary=f"Permanently deleted unused faculty {name} ({email})",
+    )
     db.commit()
     return DeleteResponse(deleted=True, id=faculty_id, message=f"Faculty '{name}' deleted.")

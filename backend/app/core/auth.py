@@ -1,6 +1,6 @@
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import decode_access_token
@@ -24,9 +24,19 @@ def get_current_user(
     except (KeyError, TypeError, ValueError) as exc:
         raise UnauthorizedError("Invalid token subject.") from exc
 
-    user = db.get(User, user_id)
+    user = (
+        db.query(User)
+        .options(joinedload(User.faculty))
+        .filter(User.id == user_id)
+        .first()
+    )
     if not user or not user.is_active:
         raise UnauthorizedError("User account is inactive or does not exist.")
+    if user.role == "faculty":
+        if not user.faculty or user.faculty.status != "active":
+            raise UnauthorizedError(
+                "This faculty profile is inactive. Existing access tokens are no longer valid."
+            )
     return user
 
 
