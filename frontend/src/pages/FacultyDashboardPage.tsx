@@ -183,7 +183,7 @@ export function FacultyDashboardPage(): React.ReactElement {
 
   if (loading || !dashboard) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="sx-app min-h-screen flex items-center justify-center">
         <LoadingSpinner label="Loading Faculty Portal..." />
       </div>
     );
@@ -192,17 +192,17 @@ export function FacultyDashboardPage(): React.ReactElement {
   const summary = dashboard.request_summary;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="sx-app min-h-screen flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200">
+      <header className="sticky top-0 z-20 bg-[#070b1e]/85 backdrop-blur-xl border-b border-indigo-400/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-emerald-600 flex items-center justify-center font-bold text-white shadow-sm">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-extrabold text-white shadow-lg shadow-emerald-950/50 ring-1 ring-white/25">
               S
             </div>
             <div>
-              <div className="text-sm font-bold text-slate-900">Schedulix Faculty Portal</div>
-              <div className="text-xs text-slate-500">
+              <div className="text-sm font-bold text-white">Schedulix Faculty Portal</div>
+              <div className="text-xs text-slate-300">
                 {dashboard.faculty.name} • {dashboard.faculty.designation}
                 {dashboard.faculty.department_name ? ` (${dashboard.faculty.department_name})` : ''}
               </div>
@@ -211,16 +211,16 @@ export function FacultyDashboardPage(): React.ReactElement {
 
           <div className="flex items-center gap-3">
             {dashboard.timetable_name && (
-              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-medium text-emerald-700">
+              <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-xs font-medium text-emerald-300">
                 {dashboard.timetable_name} v{dashboard.timetable_version}
               </span>
             )}
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/30 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 text-cyan-300" />
               Sign Out
             </button>
           </div>
@@ -302,10 +302,10 @@ export function FacultyDashboardPage(): React.ReactElement {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
                   tab === item.id
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-950/50'
+                    : 'bg-white/[0.04] border border-indigo-400/20 text-slate-300 hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -343,7 +343,7 @@ export function FacultyDashboardPage(): React.ReactElement {
                             Batch {s.batch_name} • Room {s.room_name}
                           </div>
                         </div>
-                        <span className="rounded-lg bg-emerald-100 text-emerald-800 px-2.5 py-1 font-semibold whitespace-nowrap">
+                        <span className="rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 px-2.5 py-1 font-semibold whitespace-nowrap">
                           {s.start_time}–{s.end_time}
                         </span>
                       </div>
@@ -444,28 +444,28 @@ export function FacultyDashboardPage(): React.ReactElement {
                                     key={sess.id}
                                     className={`rounded-xl border p-2.5 ${
                                       isLab
-                                        ? 'bg-emerald-50 border-emerald-200'
-                                        : 'bg-indigo-50 border-indigo-200'
+                                        ? 'bg-emerald-500/15 border-emerald-400/35'
+                                        : 'bg-indigo-500/15 border-indigo-400/35'
                                     }`}
                                   >
                                     <div className="flex items-center justify-between gap-1">
                                       <span
                                         className={`font-bold ${
-                                          isLab ? 'text-emerald-800' : 'text-indigo-800'
+                                          isLab ? 'text-emerald-300' : 'text-indigo-200'
                                         }`}
                                       >
                                         {sess.subject_code}
                                       </span>
-                                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700">
+                                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-200">
                                         {sess.duration_minutes}m
                                       </span>
                                     </div>
-                                    <div className="font-medium text-slate-900 mt-0.5">
+                                    <div className="font-medium text-white mt-0.5">
                                       {sess.subject_name}
                                     </div>
-                                    <div className="text-[11px] text-slate-600 mt-1">
+                                    <div className="text-[11px] text-slate-300 mt-1">
                                       <div>Batch: {sess.batch_name}</div>
-                                      <div className="font-medium text-slate-700">
+                                      <div className="font-medium text-slate-200">
                                         Room: {sess.room_name} • {sess.start_time}–{sess.end_time}
                                       </div>
                                     </div>
@@ -473,12 +473,12 @@ export function FacultyDashboardPage(): React.ReactElement {
                                 );
                               })}
                               {cellSessions.length === 0 && continuation && (
-                                <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2 text-emerald-800">
+                                <div className="rounded-xl border border-dashed border-emerald-400/40 bg-emerald-500/10 p-2 text-emerald-200">
                                   <div className="flex items-center gap-1 font-semibold">
-                                    <FlaskConical className="w-3.5 h-3.5" />
+                                    <FlaskConical className="w-3.5 h-3.5 text-emerald-300" />
                                     {continuation.subject_code} Lab (cont.)
                                   </div>
-                                  <div className="text-[11px]">Ends {continuation.end_time}</div>
+                                  <div className="text-[11px] text-emerald-300/90">Ends {continuation.end_time}</div>
                                 </div>
                               )}
                             </td>

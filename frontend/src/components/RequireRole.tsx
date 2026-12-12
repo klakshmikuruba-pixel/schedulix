@@ -9,7 +9,7 @@ export function RequireRole({ role }: { role: UserRole }): React.ReactElement {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="sx-app min-h-screen flex items-center justify-center">
         <LoadingSpinner label="Verifying authentication..." />
       </div>
     );

@@ -26,13 +26,15 @@ export function ConfirmDialog({
     <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
       <div className="flex items-start gap-3">
         <div
-          className={`rounded-full p-2 shrink-0 ${
-            destructive ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
+          className={`rounded-full p-2 shrink-0 border ${
+            destructive
+              ? 'bg-rose-500/15 border-rose-400/35 text-rose-300'
+              : 'bg-amber-500/15 border-amber-400/35 text-amber-300'
           }`}
         >
           <AlertTriangle className="w-5 h-5" />
         </div>
-        <p className="text-sm text-slate-600 leading-relaxed">{message}</p>
+        <p className="text-sm text-slate-300 leading-relaxed">{message}</p>
       </div>
       <div className="mt-6 flex justify-end gap-3">
         <button
@@ -40,7 +42,7 @@ export function ConfirmDialog({
           autoFocus
           onClick={onClose}
           disabled={loading}
-          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-xl border border-indigo-400/25 bg-white/5 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-white/10 transition-colors"
         >
           Cancel
         </button>
@@ -48,8 +50,10 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={loading}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
-            destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'
+          className={`rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 transition-all ${
+            destructive
+              ? 'bg-rose-600 hover:bg-rose-500 shadow-lg shadow-rose-950/50'
+              : 'sx-gradient-btn'
           }`}
         >
           {loading ? 'Processing...' : confirmLabel}

@@ -154,7 +154,7 @@ export function DataImportPage(): React.ReactElement {
                 type="file"
                 accept=".csv,text/csv"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-indigo-700"
+                className="w-full rounded-xl border border-indigo-400/30 bg-[#080d21] text-slate-200 px-3 py-1.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-500/25 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-indigo-200"
               />
             </div>
           </div>
@@ -170,7 +170,7 @@ export function DataImportPage(): React.ReactElement {
             <button
               type="submit"
               disabled={loading || !file}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="sx-gradient-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               <Upload className="w-4 h-4" />
               {loading ? 'Validating CSV...' : 'Upload & Preview'}

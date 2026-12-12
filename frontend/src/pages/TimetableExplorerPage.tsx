@@ -351,10 +351,10 @@ export function TimetableExplorerPage(): React.ReactElement {
                 type="button"
                 aria-selected={viewMode === tab.id}
                 onClick={() => setViewMode(tab.id)}
-                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-all ${
                   viewMode === tab.id
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'sx-gradient-btn text-white shadow'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -545,14 +545,14 @@ export function TimetableExplorerPage(): React.ReactElement {
                               title={`${sess.subject_code} ${sess.subject_name} | ${sess.faculty_name} | ${sess.room_name} (${sess.start_time}-${sess.end_time})`}
                               className={`w-full text-left rounded-xl border p-2.5 shadow-sm transition-all hover:shadow-md mb-1 last:mb-0 ${
                                 isLab
-                                  ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400'
-                                  : 'bg-indigo-50 border-indigo-200 hover:border-indigo-400'
+                                  ? 'bg-emerald-500/15 border-emerald-400/35 hover:border-emerald-300/65'
+                                  : 'bg-indigo-500/15 border-indigo-400/35 hover:border-cyan-400/60'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1">
                                 <span
                                   className={`font-bold ${
-                                    isLab ? 'text-emerald-800' : 'text-indigo-800'
+                                    isLab ? 'text-emerald-300' : 'text-cyan-300'
                                   }`}
                                 >
                                   {sess.subject_code}
@@ -561,8 +561,8 @@ export function TimetableExplorerPage(): React.ReactElement {
                                   <span
                                     className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                       isLab
-                                        ? 'bg-emerald-200/70 text-emerald-900'
-                                        : 'bg-indigo-200/70 text-indigo-900'
+                                        ? 'bg-emerald-500/25 text-emerald-200'
+                                        : 'bg-indigo-500/25 text-indigo-200'
                                     }`}
                                   >
                                     {isLab ? 'LAB (2h)' : 'LEC'}
@@ -570,14 +570,14 @@ export function TimetableExplorerPage(): React.ReactElement {
                                   <GripVertical className="w-3 h-3 text-slate-400" />
                                 </span>
                               </div>
-                              <div className="font-medium text-slate-900 truncate mt-0.5">
+                              <div className="font-medium text-white truncate mt-0.5">
                                 {sess.subject_name}
                               </div>
-                              <div className="text-[11px] text-slate-600 mt-1 space-y-0.5">
+                              <div className="text-[11px] text-slate-300 mt-1 space-y-0.5">
                                 <div>
                                   {viewMode === 'batch' ? sess.faculty_name : sess.batch_name}
                                 </div>
-                                <div className="font-medium text-slate-700">
+                                <div className="font-medium text-slate-200">
                                   Room: {sess.room_name} • {sess.start_time}–{sess.end_time}
                                 </div>
                               </div>
@@ -586,12 +586,12 @@ export function TimetableExplorerPage(): React.ReactElement {
                         })}
 
                         {cellSessions.length === 0 && continuation && (
-                          <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2 text-emerald-800">
+                          <div className="rounded-xl border border-dashed border-emerald-400/40 bg-emerald-500/10 p-2 text-emerald-200">
                             <div className="flex items-center gap-1 font-semibold">
-                              <FlaskConical className="w-3.5 h-3.5" />
+                              <FlaskConical className="w-3.5 h-3.5 text-emerald-300" />
                               {continuation.subject_code} Lab (cont.)
                             </div>
-                            <div className="text-[11px] text-emerald-700">
+                            <div className="text-[11px] text-emerald-300/90">
                               Ends {continuation.end_time} • {continuation.room_name}
                             </div>
                           </div>

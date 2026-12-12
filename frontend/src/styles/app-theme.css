@@ -1,0 +1,276 @@
+/* Global Schedulix Dark Futuristic SaaS Design System
+   Scoped via .sx-app (and CSS tokens on :root) so LandingPage (.sl-landing) remains 100% preserved. */
+
+:root {
+  --sx-bg-deep: #050816;
+  --sx-bg-mid: #0a1026;
+  --sx-bg-elevated: rgba(15, 23, 52, 0.78);
+  --sx-bg-card: rgba(17, 25, 58, 0.72);
+  --sx-bg-input: rgba(8, 13, 33, 0.88);
+  --sx-border: rgba(129, 140, 248, 0.22);
+  --sx-border-subtle: rgba(148, 163, 184, 0.16);
+  --sx-border-bright: rgba(56, 189, 248, 0.45);
+  --sx-accent-blue: #3b82f6;
+  --sx-accent-indigo: #6366f1;
+  --sx-accent-violet: #8b5cf6;
+  --sx-accent-cyan: #22d3ee;
+  --sx-text-primary: #f8fafc;
+  --sx-text-secondary: #cbd5e1;
+  --sx-text-muted: #94a3b8;
+}
+
+.sx-app {
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 80% 55% at 12% -6%, rgba(59, 130, 246, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 6%, rgba(139, 92, 246, 0.18), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 50% 60%, rgba(6, 182, 212, 0.06), transparent 65%),
+    linear-gradient(180deg, var(--sx-bg-deep) 0%, var(--sx-bg-mid) 55%, #060a1b 100%);
+  color: var(--sx-text-primary);
+  min-height: 100vh;
+}
+
+/* Reusable futuristic glass panels & primary action gradients */
+.sx-glass {
+  background: linear-gradient(145deg, rgba(19, 29, 66, 0.76), rgba(9, 14, 34, 0.88));
+  border: 1px solid var(--sx-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 20px 50px -22px rgba(2, 6, 23, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sx-glass-card {
+  background: linear-gradient(160deg, rgba(20, 31, 70, 0.7), rgba(8, 13, 33, 0.9));
+  border: 1px solid var(--sx-border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 18px 40px -22px rgba(2, 6, 23, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.sx-gradient-btn {
+  background-image: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #7c3aed 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 26px -10px rgba(99, 102, 241, 0.65);
+  transition: filter 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.sx-gradient-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 32px -10px rgba(56, 189, 248, 0.55);
+}
+
+/* Native inputs, selects, textareas inside .sx-app */
+.sx-app :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea
+) {
+  background-color: var(--sx-bg-input);
+  color: var(--sx-text-primary);
+  border-color: rgba(129, 140, 248, 0.28);
+  color-scheme: dark;
+}
+
+.sx-app :is(
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea
+)::placeholder {
+  color: #64748b;
+}
+
+.sx-app select option {
+  background-color: #0b1128;
+  color: #f8fafc;
+}
+
+.sx-app :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: #38bdf8;
+}
+
+/* Automatic high-contrast dark surface harmonizer for existing cards, tables & semantic pills inside .sx-app */
+.sx-app .bg-white {
+  background-color: rgba(14, 21, 49, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+.sx-app .bg-slate-50,
+.sx-app .bg-slate-50\/70,
+.sx-app .bg-slate-50\/60,
+.sx-app .bg-slate-50\/40 {
+  background-color: rgba(15, 23, 52, 0.55);
+}
+
+.sx-app .bg-slate-100 {
+  background-color: rgba(30, 41, 82, 0.62);
+}
+
+.sx-app .hover\:bg-slate-50:hover,
+.sx-app .hover\:bg-slate-50\/70:hover,
+.sx-app .hover\:bg-slate-100:hover {
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+.sx-app .border-slate-100 {
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.sx-app .border-slate-200,
+.sx-app .border-slate-300 {
+  border-color: rgba(129, 140, 248, 0.22);
+}
+
+.sx-app .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.sx-app .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(129, 140, 248, 0.16);
+}
+
+.sx-app .text-slate-900,
+.sx-app .text-slate-800 {
+  color: #f1f5f9;
+}
+
+.sx-app .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.sx-app .text-slate-600 {
+  color: #94a3b8;
+}
+
+.sx-app .text-slate-500 {
+  color: #94a3b8;
+}
+
+/* Keep tinted badge/card utility readable on dark navy */
+.sx-app .bg-indigo-50,
+.sx-app .bg-indigo-50\/40,
+.sx-app .bg-indigo-50\/70,
+.sx-app .bg-indigo-100 {
+  background-color: rgba(99, 102, 241, 0.18);
+}
+.sx-app .hover\:bg-indigo-100:hover {
+  background-color: rgba(99, 102, 241, 0.28);
+}
+.sx-app .text-indigo-800,
+.sx-app .text-indigo-700,
+.sx-app .text-indigo-600 {
+  color: #a5b4fc;
+}
+.sx-app .hover\:text-indigo-800:hover {
+  color: #c7d2fe;
+}
+.sx-app .border-indigo-200 {
+  border-color: rgba(129, 140, 248, 0.35);
+}
+
+.sx-app .bg-sky-50,
+.sx-app .bg-sky-100 {
+  background-color: rgba(14, 165, 233, 0.18);
+}
+.sx-app .text-sky-700,
+.sx-app .text-sky-600 {
+  color: #7dd3fc;
+}
+.sx-app .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.sx-app .bg-violet-50,
+.sx-app .bg-violet-100 {
+  background-color: rgba(139, 92, 246, 0.18);
+}
+.sx-app .text-violet-700,
+.sx-app .text-violet-600 {
+  color: #c4b5fd;
+}
+
+.sx-app .bg-emerald-50,
+.sx-app .bg-emerald-50\/50,
+.sx-app .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.18);
+}
+.sx-app .hover\:bg-emerald-100:hover {
+  background-color: rgba(16, 185, 129, 0.28);
+}
+.sx-app .text-emerald-800,
+.sx-app .text-emerald-700,
+.sx-app .text-emerald-600 {
+  color: #6ee7b7;
+}
+.sx-app .border-emerald-200,
+.sx-app .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.sx-app .bg-amber-50,
+.sx-app .bg-amber-50\/40,
+.sx-app .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.18);
+}
+.sx-app .hover\:bg-amber-100:hover {
+  background-color: rgba(245, 158, 11, 0.28);
+}
+.sx-app .text-amber-800,
+.sx-app .text-amber-700,
+.sx-app .text-amber-600 {
+  color: #fcd34d;
+}
+.sx-app .border-amber-200 {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.sx-app .bg-rose-50,
+.sx-app .bg-rose-100 {
+  background-color: rgba(244, 63, 94, 0.18);
+}
+.sx-app .hover\:bg-rose-100:hover {
+  background-color: rgba(244, 63, 94, 0.28);
+}
+.sx-app .text-rose-900,
+.sx-app .text-rose-800,
+.sx-app .text-rose-700,
+.sx-app .text-rose-600 {
+  color: #fda4af;
+}
+.sx-app .hover\:text-rose-800:hover {
+  color: #fecdd3;
+}
+.sx-app .border-rose-200,
+.sx-app .border-rose-300 {
+  border-color: rgba(251, 113, 133, 0.38);
+}
+
+/* Recharts dark readability */
+.sx-app .recharts-cartesian-grid line {
+  stroke: rgba(129, 140, 248, 0.16);
+}
+.sx-app .recharts-text {
+  fill: #94a3b8;
+}
+.sx-app .recharts-legend-item-text {
+  color: #cbd5e1 !important;
+}
+.sx-app .recharts-default-tooltip {
+  background-color: #0b1128 !important;
+  border: 1px solid rgba(129, 140, 248, 0.38) !important;
+  border-radius: 0.75rem !important;
+  color: #f8fafc !important;
+}
+.sx-app .recharts-tooltip-item {
+  color: #e2e8f0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-app *,
+  .sx-app *::before,
+  .sx-app *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

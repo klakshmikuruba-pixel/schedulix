@@ -255,7 +255,7 @@ export function TimetableGeneratorPage(): React.ReactElement {
           <button
             type="submit"
             disabled={generating}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+            className="sx-gradient-btn w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
           >
             <Play className="w-4 h-4" />
             {generating ? 'Running CP-SAT Solver...' : 'Generate Timetable'}

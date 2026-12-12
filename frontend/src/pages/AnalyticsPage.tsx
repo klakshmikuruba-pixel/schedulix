@@ -80,13 +80,13 @@ export function AnalyticsPage(): React.ReactElement {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={facultyUtil}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-20} textAnchor="end" height={60} />
-                <YAxis tick={{ fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(129, 140, 248, 0.16)" />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} interval={0} angle={-20} textAnchor="end" height={60} />
+                <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="assigned_hours" name="Assigned Hrs" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="max_weekly_workload" name="Max Cap Hrs" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="assigned_hours" name="Assigned Hrs" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="max_weekly_workload" name="Max Cap Hrs" fill="#334155" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -99,11 +99,11 @@ export function AnalyticsPage(): React.ReactElement {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={roomUtil}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(129, 140, 248, 0.16)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: '#94a3b8' }} />
                 <Tooltip />
-                <Bar dataKey="utilization_pct" name="Utilization %" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="utilization_pct" name="Utilization %" fill="#34d399" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -117,13 +117,13 @@ export function AnalyticsPage(): React.ReactElement {
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={overview.charts.idle_gap_analysis}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="batch" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(129, 140, 248, 0.16)" />
+              <XAxis dataKey="batch" tick={{ fontSize: 12, fill: '#94a3b8' }} />
+              <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="scheduled_hours" name="Scheduled Hours" fill="#6366f1" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="idle_gaps" name="Weekly Idle Gaps" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="scheduled_hours" name="Scheduled Hours" fill="#818cf8" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="idle_gaps" name="Weekly Idle Gaps" fill="#fbbf24" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

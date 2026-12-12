@@ -443,9 +443,19 @@ describe('Schedulix Frontend Portals & Workflows', () => {
       </MemoryRouter>
     );
 
-    expect(
-      await screen.findByText(/Zero-Clash Academic Scheduling Built for Universities/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Smarter Timetables\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Seamless Campuses\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Weekly Schedule Matrix/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore Features/i })).toHaveAttribute('href', '#features');
+    expect(screen.getByText(/Make Academic Scheduling Effortless\./i)).toBeInTheDocument();
+
+    // Verify all 4 landing nav section links exist & toggle motion button works
+    expect(screen.getAllByRole('link', { name: /^Features$/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^How It Works$/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^Benefits$/i }).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: /Pause 3D Motion/i }));
+    expect(screen.getByRole('button', { name: /Resume 3D Motion/i })).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('link', { name: /Get Started/i })[0]);
     expect(await screen.findByText('Select Your Role')).toBeInTheDocument();

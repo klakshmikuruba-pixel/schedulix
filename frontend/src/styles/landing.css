@@ -1,0 +1,251 @@
+/* Scoped styles for the Schedulix public landing page (/).
+   All classes use the .sl- prefix inside .sl-landing so no other route is affected. */
+
+.sl-landing {
+  --sl-bg-deep: #050816;
+  --sl-bg-mid: #0a1026;
+  --sl-surface: rgba(15, 23, 52, 0.62);
+  --sl-surface-strong: rgba(17, 25, 58, 0.84);
+  --sl-border: rgba(129, 140, 248, 0.22);
+  --sl-border-bright: rgba(56, 189, 248, 0.38);
+  background:
+    radial-gradient(ellipse 80% 55% at 15% -5%, rgba(59, 130, 246, 0.22), transparent 60%),
+    radial-gradient(ellipse 65% 50% at 88% 8%, rgba(139, 92, 246, 0.24), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 50% 55%, rgba(6, 182, 212, 0.08), transparent 65%),
+    linear-gradient(180deg, var(--sl-bg-deep) 0%, var(--sl-bg-mid) 52%, #060a1b 100%);
+  color: #f8fafc;
+  overflow-x: clip;
+  position: relative;
+}
+
+.sl-landing :where(a, button):focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+/* Skip link for keyboard navigation */
+.sl-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 1rem;
+  z-index: 100;
+  border-radius: 0.75rem;
+  background: #0ea5e9;
+  color: #030712;
+  font-weight: 700;
+  font-size: 0.875rem;
+  padding: 0.65rem 1rem;
+  transition: top 0.15s ease;
+}
+.sl-skip-link:focus {
+  top: 1rem;
+}
+
+/* Subtle architectural perspective mesh */
+.sl-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(99, 102, 241, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.09) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
+}
+
+/* Glass surfaces */
+.sl-glass {
+  background: linear-gradient(145deg, rgba(20, 30, 68, 0.72), rgba(10, 15, 36, 0.82));
+  border: 1px solid var(--sl-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 20px 50px -18px rgba(2, 6, 23, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.sl-glass-card {
+  background: linear-gradient(160deg, rgba(22, 33, 74, 0.68), rgba(9, 14, 34, 0.88));
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 18px 40px -20px rgba(2, 6, 23, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.32s ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sl-glass-card:hover {
+    transform: translateY(-6px) scale(1.01);
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow:
+      0 28px 60px -20px rgba(56, 189, 248, 0.22),
+      0 14px 30px -15px rgba(139, 92, 246, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* Primary gradient text */
+.sl-gradient-text {
+  background: linear-gradient(115deg, #ffffff 15%, #93c5fd 50%, #c4b5fd 78%, #22d3ee 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 3D Hero Stage & Parallax */
+.sl-3d-stage {
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+
+.sl-3d-scene {
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(calc(5deg + var(--py, 0) * -7deg))
+    rotateY(calc(-10deg + var(--px, 0) * 10deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sl-3d-layer-back {
+  transform: translateZ(0px);
+}
+
+.sl-3d-layer-mid {
+  transform: translateZ(34px);
+}
+
+.sl-3d-layer-front {
+  transform: translateZ(62px);
+}
+
+.sl-3d-layer-top {
+  transform: translateZ(86px);
+}
+
+@media (max-width: 1024px) {
+  .sl-3d-scene {
+    transform: rotateX(2deg) rotateY(-4deg);
+  }
+  .sl-3d-layer-mid {
+    transform: translateZ(20px);
+  }
+  .sl-3d-layer-front {
+    transform: translateZ(34px);
+  }
+  .sl-3d-layer-top {
+    transform: translateZ(46px);
+  }
+}
+
+@media (max-width: 640px) {
+  .sl-3d-stage {
+    perspective: 900px;
+  }
+  .sl-3d-scene {
+    transform: none;
+  }
+  .sl-3d-layer-mid,
+  .sl-3d-layer-front,
+  .sl-3d-layer-top {
+    transform: none;
+  }
+}
+
+/* Keyframes (only activated under prefers-reduced-motion: no-preference and not paused) */
+@keyframes sl-float-slow {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes sl-float-alt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 9px;
+  }
+}
+
+@keyframes sl-dash-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes sl-pulse-ring {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sl-landing:not(.sl-motion-paused) .sl-float-a {
+    animation: sl-float-slow 6.5s ease-in-out infinite;
+  }
+
+  .sl-landing:not(.sl-motion-paused) .sl-float-b {
+    animation: sl-float-alt 7.4s ease-in-out infinite;
+  }
+
+  .sl-landing:not(.sl-motion-paused) .sl-float-c {
+    animation: sl-float-slow 8.2s ease-in-out 0.9s infinite;
+  }
+
+  .sl-landing:not(.sl-motion-paused) .sl-flow-line {
+    stroke-dasharray: 7 9;
+    animation: sl-dash-flow 2.8s linear infinite;
+  }
+
+  .sl-landing:not(.sl-motion-paused) .sl-pulse-glow {
+    animation: sl-pulse-ring 4.5s ease-in-out infinite;
+  }
+
+  /* Progressive CSS View-Timeline reveals with IntersectionObserver fallback */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes sl-reveal-up {
+      from {
+        opacity: 0.25;
+        transform: translateY(22px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .sl-reveal {
+      animation: sl-reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 4% entry 34%;
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .sl-reveal {
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sl-reveal[data-reveal='pending'] {
+      opacity: 0.01;
+      transform: translateY(18px);
+    }
+    .sl-reveal[data-reveal='visible'] {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

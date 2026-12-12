@@ -136,10 +136,10 @@ export function AdminFacultyRequestsPage(): React.ReactElement {
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold capitalize transition-colors ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold capitalize transition-all ${
               statusFilter === st
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                ? 'sx-gradient-btn text-white shadow'
+                : 'bg-white/[0.05] border border-indigo-400/20 text-slate-300 hover:bg-white/[0.1] hover:text-white'
             }`}
           >
             {st}

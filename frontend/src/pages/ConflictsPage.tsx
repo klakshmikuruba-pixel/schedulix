@@ -164,8 +164,8 @@ export function ConflictsPage(): React.ReactElement {
             <button
               type="button"
               onClick={() => setMode('faculty')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
-                mode === 'faculty' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                mode === 'faculty' ? 'sx-gradient-btn text-white shadow' : 'text-slate-300 hover:text-white'
               }`}
             >
               <UserX className="w-4 h-4" />
@@ -174,8 +174,8 @@ export function ConflictsPage(): React.ReactElement {
             <button
               type="button"
               onClick={() => setMode('room')}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold ${
-                mode === 'room' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-all ${
+                mode === 'room' ? 'sx-gradient-btn text-white shadow' : 'text-slate-300 hover:text-white'
               }`}
             >
               <DoorClosed className="w-4 h-4" />
@@ -377,18 +377,18 @@ export function ConflictsPage(): React.ReactElement {
                         key={rec.id}
                         className={`rounded-xl border p-4 space-y-3 ${
                           rec.status === 'approved'
-                            ? 'border-emerald-300 bg-emerald-50/50'
+                            ? 'border-emerald-400/40 bg-emerald-500/10'
                             : rec.rank === 1 && rec.status === 'pending'
-                            ? 'border-indigo-300 bg-indigo-50/30'
-                            : 'border-slate-200 bg-slate-50/60'
+                            ? 'border-indigo-400/45 bg-indigo-500/10'
+                            : 'border-indigo-400/20 bg-slate-900/50'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center rounded-lg bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white">
+                            <span className="inline-flex items-center rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white shadow">
                               Rank #{rec.rank}
                             </span>
-                            <span className="text-xs font-semibold text-indigo-700">
+                            <span className="text-xs font-semibold text-cyan-300">
                               Disruption Score: {rec.disruption_score}
                             </span>
                             <StatusBadge value={rec.status} />
@@ -455,11 +455,11 @@ export function ConflictsPage(): React.ReactElement {
                               <span className="font-semibold text-slate-900">
                                 {ch.original.batch_name} ({ch.original.subject_code}):
                               </span>
-                              <span className="text-rose-700 line-through">
+                              <span className="text-rose-300 line-through">
                                 {ch.original.day_of_week} {ch.original.start_time} • {ch.original.room_name} • {ch.original.faculty_name}
                               </span>
                               <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="text-emerald-700 font-semibold">
+                              <span className="text-emerald-300 font-semibold">
                                 {ch.proposed.day_of_week} {ch.proposed.start_time}–{ch.proposed.end_time} • {ch.proposed.room_name} • {ch.proposed.faculty_name}
                               </span>
                             </div>

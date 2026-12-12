@@ -151,7 +151,7 @@ export function ExportCenterPage(): React.ReactElement {
             type="button"
             disabled={!selectedTimetableId || downloading}
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300"
+            className="sx-gradient-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             {downloading ? 'Generating PDF...' : 'Download PDF Schedule'}

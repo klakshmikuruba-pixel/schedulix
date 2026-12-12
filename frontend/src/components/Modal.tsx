@@ -47,20 +47,20 @@ export function Modal({
         e.preventDefault();
         onClose();
       }}
-      className={`w-full ${maxWidthClass} rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl text-slate-900`}
+      className={`sx-app w-full ${maxWidthClass} rounded-2xl border border-indigo-400/30 bg-[#0b1128] p-0 shadow-2xl shadow-black/70 text-slate-100`}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-indigo-400/15 px-6 py-4">
         <div>
-          <h1 id={titleId} className="text-lg font-semibold text-slate-900">
+          <h1 id={titleId} className="text-lg font-semibold text-white">
             {title}
           </h1>
-          {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
         >
           <X className="w-5 h-5" />
         </button>

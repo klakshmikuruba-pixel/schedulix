@@ -122,41 +122,41 @@ export function StudentPortalPage(): React.ReactElement {
   }, [timetableData]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="sticky top-0 z-20 bg-white border-b border-slate-200">
+    <div className="sx-app min-h-screen flex flex-col">
+      <header className="sticky top-0 z-20 bg-[#070b1e]/80 backdrop-blur-xl border-b border-indigo-400/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-sky-600 flex items-center justify-center font-bold text-white shadow-sm">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-extrabold text-white shadow-lg shadow-cyan-950/50 ring-1 ring-white/25">
                 S
               </div>
               <div>
-                <div className="text-sm font-bold text-slate-900">Schedulix Student Portal</div>
-                <div className="text-[11px] text-slate-500">Published Class Timetables</div>
+                <div className="text-sm font-bold text-white">Schedulix Student Portal</div>
+                <div className="text-[11px] text-cyan-300/80">Published Class Timetables</div>
               </div>
             </Link>
           </div>
           <Link
             to="/get-started"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-white/5 hover:bg-white/10 px-3.5 py-1.5 text-sm font-medium text-slate-200 hover:text-white transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 text-cyan-300" />
             Switch Role
           </Link>
         </div>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <div className="sx-glass rounded-3xl p-6 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-sky-50 p-2.5 text-sky-600">
+            <div className="rounded-2xl border border-cyan-400/35 bg-gradient-to-br from-cyan-500/25 to-blue-500/20 p-3 text-cyan-300 shadow-lg">
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white">
                 Find Your Published Weekly Timetable
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600">
+              <p className="text-xs sm:text-sm text-slate-300">
                 Select your department, semester, and batch/section. Only administrator-published
                 timetables are shown.
               </p>
@@ -256,7 +256,7 @@ export function StudentPortalPage(): React.ReactElement {
               <button
                 type="submit"
                 disabled={loadingTimetable || !selectedBatchId}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-cyan-950/50 disabled:opacity-50 transition-all"
               >
                 <Search className="w-4 h-4" />
                 {loadingTimetable ? 'Loading...' : 'Go'}
@@ -323,15 +323,15 @@ export function StudentPortalPage(): React.ReactElement {
               <table className="w-full border-collapse">
                 <caption className="sr-only">Published Student Weekly Timetable</caption>
                 <thead>
-                  <tr className="bg-slate-900 text-white text-xs uppercase tracking-wider">
-                    <th scope="col" className="px-4 py-3 text-left w-32 border-r border-slate-700">
+                  <tr className="bg-slate-900/95 text-cyan-200 text-xs uppercase tracking-wider border-b border-indigo-400/25">
+                    <th scope="col" className="px-4 py-3 text-left w-32 border-r border-indigo-400/20">
                       Time
                     </th>
                     {timetableData.working_days.map((day) => (
                       <th
                         key={day}
                         scope="col"
-                        className="px-4 py-3 text-left border-r border-slate-700 last:border-r-0"
+                        className="px-4 py-3 text-left border-r border-indigo-400/20 last:border-r-0"
                       >
                         {day}
                       </th>
@@ -374,14 +374,14 @@ export function StudentPortalPage(): React.ReactElement {
                                   key={sess.id}
                                   className={`rounded-xl border p-2.5 ${
                                     isLab
-                                      ? 'bg-emerald-50 border-emerald-200'
-                                      : 'bg-sky-50 border-sky-200'
+                                      ? 'bg-emerald-500/15 border-emerald-400/35'
+                                      : 'bg-cyan-500/15 border-cyan-400/35'
                                   }`}
                                 >
                                   <div className="flex items-center justify-between gap-1">
                                     <span
                                       className={`font-bold ${
-                                        isLab ? 'text-emerald-800' : 'text-sky-800'
+                                        isLab ? 'text-emerald-300' : 'text-cyan-300'
                                       }`}
                                     >
                                       {sess.subject_code}
@@ -389,19 +389,19 @@ export function StudentPortalPage(): React.ReactElement {
                                     <span
                                       className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
                                         isLab
-                                          ? 'bg-emerald-200/70 text-emerald-900'
-                                          : 'bg-sky-200/70 text-sky-900'
+                                          ? 'bg-emerald-500/25 text-emerald-200'
+                                          : 'bg-cyan-500/25 text-cyan-200'
                                       }`}
                                     >
                                       {isLab ? `LAB (${sess.duration_minutes}m)` : `LEC (${sess.duration_minutes}m)`}
                                     </span>
                                   </div>
-                                  <div className="font-medium text-slate-900 mt-0.5">
+                                  <div className="font-medium text-white mt-0.5">
                                     {sess.subject_name}
                                   </div>
-                                  <div className="text-[11px] text-slate-600 mt-1 space-y-0.5">
+                                  <div className="text-[11px] text-slate-300 mt-1 space-y-0.5">
                                     <div>{sess.faculty_name}</div>
-                                    <div className="font-medium text-slate-700">
+                                    <div className="font-medium text-slate-200">
                                       {sess.room_name}
                                       {sess.room_building ? ` (${sess.room_building})` : ''} •{' '}
                                       {sess.start_time}–{sess.end_time}
@@ -411,12 +411,12 @@ export function StudentPortalPage(): React.ReactElement {
                               );
                             })}
                             {cellSessions.length === 0 && continuation && (
-                              <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-2 text-emerald-800">
+                              <div className="rounded-xl border border-dashed border-emerald-400/40 bg-emerald-500/10 p-2 text-emerald-200">
                                 <div className="flex items-center gap-1 font-semibold">
-                                  <FlaskConical className="w-3.5 h-3.5" />
+                                  <FlaskConical className="w-3.5 h-3.5 text-emerald-300" />
                                   {continuation.subject_code} Lab (cont.)
                                 </div>
-                                <div className="text-[11px] text-emerald-700">
+                                <div className="text-[11px] text-emerald-300/90">
                                   Ends {continuation.end_time} • {continuation.room_name}
                                 </div>
                               </div>

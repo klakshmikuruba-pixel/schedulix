@@ -3,8 +3,8 @@ import React from 'react';
 
 export function LoadingSpinner({ label = 'Loading...' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center py-12 text-slate-500 gap-2.5">
-      <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+    <div className="flex items-center justify-center py-12 text-slate-300 gap-2.5">
+      <Loader2 className="w-5 h-5 animate-spin text-cyan-400" />
       <span className="text-sm font-medium">{label}</span>
     </div>
   );
@@ -22,10 +22,14 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-      {icon && <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">{icon}</div>}
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{description}</p>
+    <div className="sx-glass rounded-2xl border border-dashed border-indigo-400/30 p-10 text-center">
+      {icon && (
+        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/15 text-cyan-300">
+          {icon}
+        </div>
+      )}
+      <h2 className="text-base font-semibold text-white">{title}</h2>
+      <p className="mx-auto mt-1 max-w-md text-sm text-slate-400">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
