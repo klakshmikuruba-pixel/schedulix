@@ -191,12 +191,16 @@ export const schedulixApi = {
   deleteSubject: (id: number) => apiClient.delete(`/subjects/${id}`).then((r) => r.data),
 
   // Faculty
-  getFaculty: (params?: { department_id?: number; search?: string }) =>
+  getFaculty: (params?: { department_id?: number; status?: string; search?: string }) =>
     apiClient.get<Faculty[]>('/faculty', { params }).then((r) => r.data),
   createFaculty: (data: Record<string, unknown>) =>
     apiClient.post<Faculty>('/faculty', data).then((r) => r.data),
   updateFaculty: (id: number, data: Record<string, unknown>) =>
     apiClient.put<Faculty>(`/faculty/${id}`, data).then((r) => r.data),
+  deactivateFaculty: (id: number) =>
+    apiClient.post<Faculty>(`/faculty/${id}/deactivate`).then((r) => r.data),
+  reactivateFaculty: (id: number) =>
+    apiClient.post<Faculty>(`/faculty/${id}/reactivate`).then((r) => r.data),
   deleteFaculty: (id: number) => apiClient.delete(`/faculty/${id}`).then((r) => r.data),
   getFacultyAccount: (id: number) =>
     apiClient.get<FacultyAccountStatus>(`/faculty/${id}/account`).then((r) => r.data),

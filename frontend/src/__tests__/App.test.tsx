@@ -32,6 +32,9 @@ vi.mock('../services/api', async () => {
       getBatches: vi.fn(),
       getSubjects: vi.fn(),
       getFaculty: vi.fn(),
+      deactivateFaculty: vi.fn(),
+      reactivateFaculty: vi.fn(),
+      deleteFaculty: vi.fn(),
       getRooms: vi.fn(),
       getImportTemplates: vi.fn(),
       previewCsvImport: vi.fn(),
@@ -813,7 +816,7 @@ describe('Schedulix Frontend Portals & Workflows', () => {
     );
 
     expect(await screen.findByText('Login Enabled')).toBeInTheDocument();
-    expect(screen.getByText('No Login')).toBeInTheDocument();
+    expect(screen.getAllByText('No Login')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /Create login for Prof\. Rohan Kulkarni/i })).toBeInTheDocument();
 
     // Navigate to Timetable Generator and delete timetable with confirmation modal details
@@ -830,5 +833,114 @@ describe('Schedulix Frontend Portals & Workflows', () => {
     vi.mocked(schedulixApi.getTimetables).mockResolvedValue([]);
     await user.click(screen.getByRole('button', { name: /^Delete Timetable$/i }));
     await waitFor(() => expect(schedulixApi.deleteTimetable).toHaveBeenCalledWith(9));
+  });
+
+  it('supports Faculty deactivation, reactivation, blocked delete warning, and safe deletion', async () => {
+    const activeWithHistory = {
+      id: 1,
+      name: 'Dr. Anita Sharma',
+      email: 'anita.sharma@schedulix.edu',
+      department_id: 1,
+      department_name: 'Computer Science',
+      designation: 'Professor',
+      max_weekly_workload: 18,
+      unavailable_days: [],
+      unavailable_time_slots: [],
+      status: 'active' as const,
+      qualified_subject_ids: [],
+      qualified_subjects: [],
+      availability_windows: [],
+      has_account: true,
+      can_delete: false,
+      delete_block_reason: 'Cannot permanently delete faculty: 4 scheduled timetable session(s). Deactivate instead.',
+    };
+    const unusedFaculty = {
+      id: 2,
+      name: 'Unused Guest Faculty',
+      email: 'guest@schedulix.edu',
+      department_id: 1,
+      department_name: 'Computer Science',
+      designation: 'Lecturer',
+      max_weekly_workload: 10,
+      unavailable_days: [],
+      unavailable_time_slots: [],
+      status: 'active' as const,
+      qualified_subject_ids: [],
+      qualified_subjects: [],
+      availability_windows: [],
+      has_account: false,
+      can_delete: true,
+      delete_block_reason: null,
+    };
+    const inactiveFaculty = {
+      id: 3,
+      name: 'Former Faculty',
+      email: 'former@schedulix.edu',
+      department_id: 1,
+      department_name: 'Computer Science',
+      designation: 'Professor',
+      max_weekly_workload: 16,
+      unavailable_days: [],
+      unavailable_time_slots: [],
+      status: 'inactive' as const,
+      qualified_subject_ids: [],
+      qualified_subjects: [],
+      availability_windows: [],
+      has_account: true,
+      can_delete: false,
+      delete_block_reason: 'Cannot permanently delete: historical audit history exists. Deactivate instead.',
+    };
+
+    vi.mocked(schedulixApi.getFaculty).mockResolvedValue([
+      activeWithHistory,
+      unusedFaculty,
+      inactiveFaculty,
+    ]);
+    vi.mocked(schedulixApi.deactivateFaculty).mockResolvedValue({
+      ...activeWithHistory,
+      status: 'inactive',
+    });
+    vi.mocked(schedulixApi.reactivateFaculty).mockResolvedValue({
+      ...inactiveFaculty,
+      status: 'active',
+    });
+    vi.mocked(schedulixApi.deleteFaculty).mockResolvedValue({
+      deleted: true,
+      id: 2,
+      message: "Faculty 'Unused Guest Faculty' deleted.",
+    });
+
+    const user = userEvent.setup();
+    setSessionUser(mockAdminUser);
+    render(
+      <MemoryRouter initialEntries={['/admin/faculty']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Blocked (Inactive)')).toBeInTheDocument();
+    expect(screen.getByText('anita.sharma@schedulix.edu')).toBeInTheDocument();
+
+    // Clicking blocked delete recommends deactivation
+    await user.click(screen.getByRole('button', { name: /Delete blocked for Dr\. Anita Sharma/i }));
+    expect(await screen.findByText(/Permanent deletion blocked/i)).toBeInTheDocument();
+
+    // Deactivate active faculty via confirmation dialog
+    await user.click(screen.getByRole('button', { name: /Deactivate Dr\. Anita Sharma/i }));
+    expect(await screen.findByText('Deactivate Faculty Member')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Deactivate$/i }));
+    await waitFor(() => expect(schedulixApi.deactivateFaculty).toHaveBeenCalledWith(1));
+
+    // Reactivate inactive faculty via confirmation dialog
+    await user.click(screen.getByRole('button', { name: /Reactivate Former Faculty/i }));
+    expect(await screen.findByText('Reactivate Faculty Member')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Reactivate$/i }));
+    await waitFor(() => expect(schedulixApi.reactivateFaculty).toHaveBeenCalledWith(3));
+
+    // Permanently delete dependency-free faculty via confirmation dialog
+    await user.click(screen.getByRole('button', { name: /^Delete Unused Guest Faculty$/i }));
+    expect(await screen.findByText('Permanently Delete Faculty Member')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Delete Permanently/i }));
+    await waitFor(() => expect(schedulixApi.deleteFaculty).toHaveBeenCalledWith(2));
   });
 });

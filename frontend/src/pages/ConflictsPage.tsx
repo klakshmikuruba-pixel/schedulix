@@ -39,7 +39,7 @@ export function ConflictsPage(): React.ReactElement {
     try {
       const [tt, fac, rms, confs] = await Promise.all([
         schedulixApi.getTimetables(),
-        schedulixApi.getFaculty(),
+        schedulixApi.getFaculty({ status: 'active' }),
         schedulixApi.getRooms(),
         schedulixApi.getConflicts(ttId),
       ]);

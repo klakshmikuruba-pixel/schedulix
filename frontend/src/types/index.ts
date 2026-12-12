@@ -99,6 +99,8 @@ export interface Faculty {
   qualified_subjects: { id: number; code: string; name: string }[];
   availability_windows: AvailabilityWindow[];
   has_account?: boolean;
+  can_delete?: boolean;
+  delete_block_reason?: string | null;
 }
 
 export interface Room {

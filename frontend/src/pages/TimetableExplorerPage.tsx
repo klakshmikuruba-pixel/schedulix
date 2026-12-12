@@ -707,11 +707,13 @@ export function TimetableExplorerPage(): React.ReactElement {
                   onChange={(e) => setEditFacultyId(Number(e.target.value))}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                 >
-                  {facultyList.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
+                  {facultyList
+                    .filter((f) => f.status === 'active' || f.id === editFacultyId)
+                    .map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}{f.status !== 'active' ? ' (Inactive)' : ''}
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>

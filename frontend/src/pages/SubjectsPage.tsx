@@ -63,7 +63,7 @@ export function SubjectsPage(): React.ReactElement {
           search: search || undefined,
         }),
         schedulixApi.getDepartments(),
-        schedulixApi.getFaculty(),
+        schedulixApi.getFaculty({ status: 'active' }),
         schedulixApi.getSemesters(),
       ]);
       setSubjects(sData);

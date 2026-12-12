@@ -2,7 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { KeyRound, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import {
+  KeyRound,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserCheck,
+  UserX,
+  Users,
+} from 'lucide-react';
 import { extractApiError, schedulixApi } from '../services/api';
 import type { Department, Faculty, Subject } from '../types';
 import { useToast } from '../contexts/ToastContext';
@@ -33,9 +42,12 @@ export function FacultyPage(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Faculty | null>(null);
   const [deleting, setDeleting] = useState<Faculty | null>(null);
+  const [deactivating, setDeactivating] = useState<Faculty | null>(null);
+  const [reactivating, setReactivating] = useState<Faculty | null>(null);
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>([]);
   const [unavailableDays, setUnavailableDays] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +70,7 @@ export function FacultyPage(): React.ReactElement {
       const [fData, dData, sData] = await Promise.all([
         schedulixApi.getFaculty({
           department_id: deptFilter ? Number(deptFilter) : undefined,
+          status: statusFilter || undefined,
           search: search || undefined,
         }),
         schedulixApi.getDepartments(),
@@ -71,7 +84,7 @@ export function FacultyPage(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [deptFilter, search, notify]);
+  }, [deptFilter, statusFilter, search, notify]);
 
   useEffect(() => {
     loadData();
@@ -151,11 +164,49 @@ export function FacultyPage(): React.ReactElement {
     setSubmitting(true);
     try {
       await schedulixApi.deleteFaculty(deleting.id);
-      notify('success', 'Faculty deleted', `${deleting.name} removed.`);
+      notify('success', 'Faculty deleted', `${deleting.name} permanently removed.`);
       setDeleting(null);
       await loadData();
     } catch (err) {
       notify('error', 'Delete blocked', extractApiError(err).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeactivate = async () => {
+    if (!deactivating) return;
+    setSubmitting(true);
+    try {
+      await schedulixApi.deactivateFaculty(deactivating.id);
+      notify(
+        'success',
+        'Faculty deactivated',
+        `${deactivating.name} is now inactive. Portal login is disabled and historical records remain preserved.`
+      );
+      setDeactivating(null);
+      await loadData();
+    } catch (err) {
+      notify('error', 'Deactivation failed', extractApiError(err).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleReactivate = async () => {
+    if (!reactivating) return;
+    setSubmitting(true);
+    try {
+      await schedulixApi.reactivateFaculty(reactivating.id);
+      notify(
+        'success',
+        'Faculty reactivated',
+        `${reactivating.name} is active again and existing login credentials are restored.`
+      );
+      setReactivating(null);
+      await loadData();
+    } catch (err) {
+      notify('error', 'Reactivation failed', extractApiError(err).message);
     } finally {
       setSubmitting(false);
     }
@@ -242,6 +293,16 @@ export function FacultyPage(): React.ReactElement {
             </option>
           ))}
         </select>
+        <select
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+        >
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
       </div>
 
       {loading ? (
@@ -259,11 +320,11 @@ export function FacultyPage(): React.ReactElement {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
                 <th scope="col" className="px-5 py-3.5">Faculty</th>
+                <th scope="col" className="px-5 py-3.5">Email</th>
                 <th scope="col" className="px-5 py-3.5">Department</th>
-                <th scope="col" className="px-5 py-3.5">Max Load</th>
-                <th scope="col" className="px-5 py-3.5">Qualified Subjects</th>
-                <th scope="col" className="px-5 py-3.5">Unavailable Days</th>
+                <th scope="col" className="px-5 py-3.5">Subjects &amp; Load</th>
                 <th scope="col" className="px-5 py-3.5">Status</th>
+                <th scope="col" className="px-5 py-3.5">Login Status</th>
                 <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
@@ -272,15 +333,19 @@ export function FacultyPage(): React.ReactElement {
                 <tr key={f.id} className="hover:bg-slate-50/70">
                   <td className="px-5 py-3.5">
                     <div className="font-semibold text-slate-900">{f.name}</div>
-                    <div className="text-xs text-slate-500">
-                      {f.designation} • {f.email}
-                    </div>
+                    <div className="text-xs text-slate-500">{f.designation}</div>
                   </td>
+                  <td className="px-5 py-3.5 text-xs text-slate-700 font-mono">{f.email}</td>
                   <td className="px-5 py-3.5 text-slate-700">{f.department_name}</td>
-                  <td className="px-5 py-3.5 font-medium text-slate-900">
-                    {f.max_weekly_workload} hrs/wk
-                  </td>
                   <td className="px-5 py-3.5">
+                    <div className="text-xs font-medium text-slate-800 mb-1">
+                      {f.max_weekly_workload} hrs/wk
+                      {f.unavailable_days.length > 0 && (
+                        <span className="text-slate-500 font-normal">
+                          {' '}• Off: {f.unavailable_days.join(', ')}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-wrap gap-1">
                       {f.qualified_subjects.map((s) => (
                         <span
@@ -292,25 +357,24 @@ export function FacultyPage(): React.ReactElement {
                       ))}
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-xs text-slate-600">
-                    {f.unavailable_days.length ? f.unavailable_days.join(', ') : 'None'}
+                  <td className="px-5 py-3.5">
+                    <StatusBadge value={f.status} />
                   </td>
                   <td className="px-5 py-3.5">
                     {f.status !== 'active' ? (
-                      <StatusBadge value="inactive" />
+                      <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        {f.has_account ? 'Blocked (Inactive)' : 'No Login'}
+                      </span>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge value="active" />
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            f.has_account
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
-                        >
-                          {f.has_account ? 'Login Enabled' : 'No Login'}
-                        </span>
-                      </div>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          f.has_account
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {f.has_account ? 'Login Enabled' : 'No Login'}
+                      </span>
                     )}
                   </td>
                   <td className="px-5 py-3.5 text-right space-x-1 whitespace-nowrap">
@@ -340,18 +404,65 @@ export function FacultyPage(): React.ReactElement {
                       type="button"
                       onClick={() => openEdit(f)}
                       aria-label={`Edit ${f.name}`}
+                      title="Edit Faculty"
                       className="inline-flex items-center rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(f)}
-                      aria-label={`Delete ${f.name}`}
-                      className="inline-flex items-center rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {f.status === 'active' ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeactivating(f)}
+                        aria-label={`Deactivate ${f.name}`}
+                        title="Deactivate Faculty"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                      >
+                        <UserX className="w-3.5 h-3.5" />
+                        Deactivate
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setReactivating(f)}
+                        aria-label={`Reactivate ${f.name}`}
+                        title="Reactivate Faculty"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <UserCheck className="w-3.5 h-3.5" />
+                        Reactivate
+                      </button>
+                    )}
+                    {f.can_delete !== false ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(f)}
+                        aria-label={`Delete ${f.name}`}
+                        title="Permanently Delete Unused Faculty"
+                        className="inline-flex items-center rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          notify(
+                            'error',
+                            'Permanent deletion blocked',
+                            f.delete_block_reason ||
+                              `${f.name} has historical records. Use Deactivate instead.`
+                          )
+                        }
+                        aria-label={`Delete blocked for ${f.name}`}
+                        title={
+                          f.delete_block_reason ||
+                          'Cannot delete because historical records exist. Deactivate instead.'
+                        }
+                        className="inline-flex items-center rounded-lg p-2 text-slate-300 hover:bg-slate-100 hover:text-slate-500 cursor-not-allowed"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -523,14 +634,35 @@ export function FacultyPage(): React.ReactElement {
       </Modal>
 
       <ConfirmDialog
+        open={Boolean(deactivating)}
+        onClose={() => setDeactivating(null)}
+        onConfirm={handleDeactivate}
+        destructive
+        loading={submitting}
+        title="Deactivate Faculty Member"
+        message={`Deactivate "${deactivating?.name}"? Their portal login and active access tokens will be rejected, and they will be hidden from active assignment lists, while all past timetable sessions, requests, login credentials, and audit logs remain preserved.`}
+        confirmLabel="Deactivate"
+      />
+
+      <ConfirmDialog
+        open={Boolean(reactivating)}
+        onClose={() => setReactivating(null)}
+        onConfirm={handleReactivate}
+        loading={submitting}
+        title="Reactivate Faculty Member"
+        message={`Reactivate "${reactivating?.name}"? This restores their active institutional status and portal login access without modifying historical records.`}
+        confirmLabel="Reactivate"
+      />
+
+      <ConfirmDialog
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
         onConfirm={handleDelete}
         destructive
         loading={submitting}
-        title="Delete Faculty Member"
-        message={`Delete "${deleting?.name}"? Faculty assigned to scheduled sessions cannot be deleted.`}
-        confirmLabel="Delete"
+        title="Permanently Delete Faculty Member"
+        message={`Permanently delete "${deleting?.name}"? This action removes the faculty record and any unused linked login account and cannot be undone. Faculty with historical sessions, requests, or activity cannot be deleted.`}
+        confirmLabel="Delete Permanently"
       />
 
       <Modal
@@ -563,6 +695,12 @@ export function FacultyPage(): React.ReactElement {
             />
             Account Active
           </label>
+          {accountTarget?.status !== 'active' && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              This faculty profile is currently Inactive. Saving credentials keeps their password stored,
+              but login remains blocked until you click Reactivate.
+            </p>
+          )}
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"

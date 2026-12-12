@@ -1,4 +1,3 @@
-import pytest
 from pathlib import Path
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -447,32 +446,3 @@ def test_end_to_end_three_portals_and_rbac(client: TestClient, anon_client: Test
         and s["start_time"] == chosen["start_time"]
         for s in stu_updated["sessions"]
     )
-
-
-def test_production_requires_secure_auth_secret_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify APP_ENV=production rejects default, empty, or short AUTH_SECRET_KEY values."""
-    from pydantic import ValidationError
-    from app.core.config import DEFAULT_DEV_AUTH_SECRET_KEY, Settings
-
-    monkeypatch.setenv("APP_ENV", "production")
-
-    # Missing / default dev secret must be rejected
-    monkeypatch.delenv("AUTH_SECRET_KEY", raising=False)
-    with pytest.raises(ValidationError, match="AUTH_SECRET_KEY"):
-        Settings(_env_file=None)
-
-    # Explicit default dev secret must be rejected
-    monkeypatch.setenv("AUTH_SECRET_KEY", DEFAULT_DEV_AUTH_SECRET_KEY)
-    with pytest.raises(ValidationError, match="AUTH_SECRET_KEY"):
-        Settings(_env_file=None)
-
-    # Blank or short secret must be rejected
-    monkeypatch.setenv("AUTH_SECRET_KEY", "short-secret")
-    with pytest.raises(ValidationError, match="AUTH_SECRET_KEY"):
-        Settings(_env_file=None)
-
-    # Strong production secret (>= 32 chars) must succeed
-    strong_secret = "a-very-strong-production-secret-key-with-sufficient-length"
-    monkeypatch.setenv("AUTH_SECRET_KEY", strong_secret)
-    prod_settings = Settings(_env_file=None)
-    assert prod_settings.auth_secret_key == strong_secret

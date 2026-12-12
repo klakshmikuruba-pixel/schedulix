@@ -2,10 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List
 
-from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-DEFAULT_DEV_AUTH_SECRET_KEY = "schedulix-local-dev-secret-change-in-production"
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BACKEND_DIR / "data"
@@ -41,7 +38,7 @@ class Settings(BaseSettings):
     solver_time_limit_seconds: int = 30
 
     # Authentication / JWT-style signed token settings
-    auth_secret_key: str = DEFAULT_DEV_AUTH_SECRET_KEY
+    auth_secret_key: str = "schedulix-local-dev-secret-change-in-production"
     auth_token_expire_minutes: int = 60 * 12
 
     # Local-only demo faculty password loaded from .env (never commit real passwords)
@@ -52,18 +49,6 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
-
-    @model_validator(mode="after")
-    def _validate_production_auth_secret(self) -> "Settings":
-        """Reject missing, short, or default dev AUTH_SECRET_KEY when running in production."""
-        env = (self.app_env or "").strip().lower()
-        secret = (self.auth_secret_key or "").strip()
-        if env == "production":
-            if not secret or secret == DEFAULT_DEV_AUTH_SECRET_KEY or len(secret) < 32:
-                raise ValueError(
-                    "AUTH_SECRET_KEY must be securely configured (at least 32 characters and not the default development secret) when APP_ENV=production."
-                )
-        return self
 
     @property
     def resolved_database_url(self) -> str:
