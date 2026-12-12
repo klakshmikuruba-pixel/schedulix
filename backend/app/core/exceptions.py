@@ -58,6 +58,28 @@ class ValidationDomainError(SchedulixError):
         )
 
 
+class UnauthorizedError(SchedulixError):
+    """Raised when authentication is missing, invalid, or expired."""
+
+    def __init__(self, message: str = "Authentication required.") -> None:
+        super().__init__(
+            message=message,
+            code="UNAUTHORIZED",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class ForbiddenError(SchedulixError):
+    """Raised when an authenticated user lacks permission for the requested action."""
+
+    def __init__(self, message: str = "You do not have permission to perform this action.") -> None:
+        super().__init__(
+            message=message,
+            code="FORBIDDEN",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
 def register_exception_handlers(app: Any) -> None:
     """Attach consistent JSON error handlers to the FastAPI application."""
 

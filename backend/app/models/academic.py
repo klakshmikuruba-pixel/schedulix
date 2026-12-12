@@ -109,6 +109,8 @@ class Faculty(TimestampMixin, Base):
         "FacultyAvailability", back_populates="faculty", cascade="all, delete-orphan"
     )
     sessions = relationship("TimetableSession", back_populates="faculty", passive_deletes=True)
+    user_account = relationship("User", back_populates="faculty", uselist=False)
+    requests = relationship("FacultyRequest", back_populates="faculty", cascade="all, delete-orphan")
 
 
 class FacultySubjectQualification(TimestampMixin, Base):

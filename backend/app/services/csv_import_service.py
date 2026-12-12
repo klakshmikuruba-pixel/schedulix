@@ -191,6 +191,7 @@ def preview_csv_import(db: Session, entity_type: str, csv_bytes: bytes) -> Dict[
         )
 
     # Preload lookup maps for FK and duplicate checks
+    config = get_or_create_active_config(db)
     dept_by_code = {d.code.upper(): d for d in db.query(Department).all()}
     dept_by_name = {d.name.lower(): d for d in db.query(Department).all()}
     room_keys = {(r.name.lower(), r.building.lower()) for r in db.query(Room).all()}
@@ -347,7 +348,15 @@ def preview_csv_import(db: Session, entity_type: str, csv_bytes: bytes) -> Dict[
                 errors.append("is_demanding must be true or false.")
 
             if not errors and dept and sem_num is not None:
-                sem_match = next((s for s in semesters if s.semester_number == sem_num), None)
+                sem_match = next(
+                    (
+                        s
+                        for s in semesters
+                        if s.semester_number == sem_num
+                        and (config.academic_year_id is None or s.academic_year_id == config.academic_year_id)
+                    ),
+                    None,
+                ) or next((s for s in semesters if s.semester_number == sem_num), None)
                 seen_keys.add(code)
                 parsed = {
                     "code": code,

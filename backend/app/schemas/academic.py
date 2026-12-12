@@ -98,6 +98,7 @@ class SubjectRead(SubjectBase):
 
     id: int
     department_name: Optional[str] = None
+    semester_name: Optional[str] = None
     qualified_faculty_ids: List[int] = Field(default_factory=list)
     qualified_faculty: List[QualifiedFacultySummary] = Field(default_factory=list)
     created_at: datetime
@@ -127,6 +128,7 @@ class FacultyBase(BaseModel):
 class FacultyCreate(FacultyBase):
     qualified_subject_ids: List[int] = Field(default_factory=list)
     availability_windows: List[AvailabilityWindowSchema] = Field(default_factory=list)
+    account_password: Optional[str] = Field(default=None, min_length=6, max_length=128)
 
 
 class FacultyUpdate(BaseModel):
@@ -157,6 +159,7 @@ class FacultyRead(FacultyBase):
     qualified_subject_ids: List[int] = Field(default_factory=list)
     qualified_subjects: List[QualifiedSubjectSummary] = Field(default_factory=list)
     availability_windows: List[AvailabilityWindowSchema] = Field(default_factory=list)
+    has_account: bool = False
     created_at: datetime
     updated_at: datetime
 

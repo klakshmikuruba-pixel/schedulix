@@ -231,7 +231,11 @@ def find_valid_alternatives_for_session(
 
 
 def update_session_with_validation(
-    db: Session, session_id: int, payload: TimetableSessionUpdate
+    db: Session,
+    session_id: int,
+    payload: TimetableSessionUpdate,
+    commit: bool = True,
+    actor: str = "admin",
 ) -> Dict[str, Any]:
     """Validate and apply a manual session edit on the backend; reject any conflict."""
     session = (
@@ -425,12 +429,19 @@ def update_session_with_validation(
         .all()
     )
     validation = validate_timetable_independently(db, timetable, config, sessions_override=all_sessions)
+    if not validation["is_valid"]:
+        db.rollback()
+        raise ValidationDomainError(
+            f"Proposed timetable edit failed independent validation with {validation['hard_constraint_violations']} violation(s).",
+            details=validation,
+        )
     fac_map = {f.id: f for f in db.query(Faculty).all()}
     rooms_all = db.query(Room).all()
     metrics = compute_quality_metrics(all_sessions, config, fac_map, rooms_all)
     timetable.validation_summary = {**validation, **metrics}
     timetable.quality_score = metrics["quality_score"]
     timetable.soft_penalty = metrics["soft_penalty"]
+    timetable.version += 1
 
     create_version_snapshot(
         db,
@@ -444,8 +455,12 @@ def update_session_with_validation(
         session.id,
         "manual_edit",
         f"Moved {batch.name if batch else ''} {subj.code if subj else ''} to {target_day} {target_start} in {target_room.name} with {target_faculty.name}",
+        actor=actor,
     )
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
 
     refreshed = (
         db.query(TimetableSession)

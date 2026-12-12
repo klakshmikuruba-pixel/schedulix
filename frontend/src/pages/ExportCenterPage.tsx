@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Download, FileText } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import { extractApiError, schedulixApi } from '../services/api';
 import type { Batch, Department, Faculty, Room, Timetable } from '../types';
 import { useToast } from '../contexts/ToastContext';
@@ -15,9 +15,8 @@ export function ExportCenterPage(): React.ReactElement {
   const [selectedTimetableId, setSelectedTimetableId] = useState<number>(0);
   const [pdfScope, setPdfScope] = useState<'batch' | 'faculty' | 'room' | 'department'>('batch');
   const [pdfEntityId, setPdfEntityId] = useState<string>('');
-  const [icsScope, setIcsScope] = useState<'batch' | 'faculty'>('batch');
-  const [icsEntityId, setIcsEntityId] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -35,13 +34,35 @@ export function ExportCenterPage(): React.ReactElement {
         setDepartments(d);
         const preferred = tt.find((x) => x.status === 'published') || tt[0];
         if (preferred) setSelectedTimetableId(preferred.id);
-        if (b[0]) setIcsEntityId(String(b[0].id));
       })
       .catch((err) => notify('error', 'Failed to load export data', extractApiError(err).message))
       .finally(() => setLoading(false));
   }, [notify]);
 
   if (loading) return <LoadingSpinner label="Loading export options..." />;
+
+  const handleDownloadPdf = async () => {
+    if (!selectedTimetableId) return;
+    setDownloading(true);
+    try {
+      const blob = await schedulixApi.downloadPdfExport(
+        selectedTimetableId,
+        pdfScope,
+        pdfEntityId ? Number(pdfEntityId) : undefined
+      );
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `schedulix_timetable_${selectedTimetableId}_${pdfScope}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      notify('success', 'PDF downloaded', 'Timetable PDF generated successfully.');
+    } catch (err) {
+      notify('error', 'PDF export failed', extractApiError(err).message);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const pdfEntities =
     pdfScope === 'batch'
@@ -52,11 +73,6 @@ export function ExportCenterPage(): React.ReactElement {
       ? rooms.map((r) => ({ id: r.id, label: `${r.name} (${r.building})` }))
       : departments.map((d) => ({ id: d.id, label: `${d.code} — ${d.name}` }));
 
-  const icsEntities =
-    icsScope === 'batch'
-      ? batches.map((b) => ({ id: b.id, label: b.name }))
-      : faculty.map((f) => ({ id: f.id, label: f.name }));
-
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
@@ -65,7 +81,7 @@ export function ExportCenterPage(): React.ReactElement {
           Export Center
         </h1>
         <p className="text-sm text-slate-600 mt-0.5">
-          Download formatted ReportLab PDF timetables and RFC 5545 ICS calendar feeds.
+          Download formatted ReportLab PDF timetables for batches, faculty, rooms, or departments.
         </p>
       </div>
 
@@ -87,7 +103,7 @@ export function ExportCenterPage(): React.ReactElement {
         </select>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="max-w-xl">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
           <div className="flex items-center gap-2 text-base font-semibold text-slate-900">
             <FileText className="w-5 h-5 text-rose-600" />
@@ -131,95 +147,15 @@ export function ExportCenterPage(): React.ReactElement {
             </select>
           </div>
 
-          <a
-            href={
-              selectedTimetableId
-                ? schedulixApi.getPdfExportUrl(
-                    selectedTimetableId,
-                    pdfScope,
-                    pdfEntityId ? Number(pdfEntityId) : undefined
-                  )
-                : '#'
-            }
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
-              selectedTimetableId
-                ? 'bg-indigo-600 hover:bg-indigo-700'
-                : 'bg-slate-300 pointer-events-none'
-            }`}
+          <button
+            type="button"
+            disabled={!selectedTimetableId || downloading}
+            onClick={handleDownloadPdf}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:bg-slate-300"
           >
             <Download className="w-4 h-4" />
-            Download PDF Schedule
-          </a>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-          <div className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            <Calendar className="w-5 h-5 text-emerald-600" />
-            ICS Calendar Export (RFC 5545)
-          </div>
-          <div>
-            <label htmlFor="ics-scope" className="block text-sm font-medium text-slate-700 mb-1">
-              Calendar Scope
-            </label>
-            <select
-              id="ics-scope"
-              value={icsScope}
-              onChange={(e) => {
-                const next = e.target.value as 'batch' | 'faculty';
-                setIcsScope(next);
-                setIcsEntityId(
-                  next === 'batch'
-                    ? String(batches[0]?.id || '')
-                    : String(faculty[0]?.id || '')
-                );
-              }}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              <option value="batch">Batch Calendar</option>
-              <option value="faculty">Faculty Calendar</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ics-entity" className="block text-sm font-medium text-slate-700 mb-1">
-              Select {icsScope === 'batch' ? 'Batch' : 'Faculty'}
-            </label>
-            <select
-              id="ics-entity"
-              value={icsEntityId}
-              onChange={(e) => setIcsEntityId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
-            >
-              {icsEntities.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <a
-            href={
-              selectedTimetableId
-                ? schedulixApi.getIcsExportUrl(
-                    selectedTimetableId,
-                    icsScope,
-                    icsEntityId ? Number(icsEntityId) : undefined
-                  )
-                : '#'
-            }
-            target="_blank"
-            rel="noreferrer"
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
-              selectedTimetableId
-                ? 'bg-emerald-600 hover:bg-emerald-700'
-                : 'bg-slate-300 pointer-events-none'
-            }`}
-          >
-            <Download className="w-4 h-4" />
-            Download ICS Calendar
-          </a>
+            {downloading ? 'Generating PDF...' : 'Download PDF Schedule'}
+          </button>
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ from app.models.academic import (
     RoomAvailability,
     Subject,
 )
+from app.models.auth import FacultyRequest, User
 from app.models.conflicts import (
     AuditLog,
     ConflictReport,
@@ -46,4 +47,6 @@ __all__ = [
     "ReschedulingRecommendation",
     "TimetableVersion",
     "AuditLog",
+    "User",
+    "FacultyRequest",
 ]

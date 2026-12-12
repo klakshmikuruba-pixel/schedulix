@@ -1,49 +1,94 @@
 # Schedulix — Intelligent Academic Timetable & Room Conflict Resolution Engine
 
-**HackIgnite 1.0 — PS03**
-
-Schedulix is a full-stack academic scheduling and dynamic conflict resolution platform powered by **Google OR-Tools CP-SAT**, **FastAPI**, **SQLAlchemy / SQLite**, and **React + TypeScript**. Every scheduling decision, constraint check, manual edit validation, conflict recovery proposal, and quality optimization is executed authoritatively on the Python backend.
+Schedulix is a full-stack academic scheduling, role-based timetable portal, and dynamic conflict resolution platform powered by **Google OR-Tools CP-SAT**, **FastAPI**, **SQLAlchemy / local SQLite**, and **React + TypeScript**. Every scheduling decision, hard-constraint check, manual edit validation, conflict recovery proposal, and request approval is executed authoritatively on the Python backend.
 
 ---
 
-## Key Features
+## Architecture & Role-Based Portals
 
-- **Institutional Resource Management**: Full searchable/filterable CRUD for Departments, Academic Years, Semesters, Student Batches, Subjects, Faculty (with qualifications & availability windows), Classrooms/Laboratories, and Institutional Hours/Breaks/Holidays.
-- **CSV Bulk Ingestion & Validation**: Two-step upload preview & confirm workflow with header/type/duplicate/foreign-key checks, downloadable CSV templates, and downloadable row-level error CSVs.
-- **Real OR-Tools CP-SAT Scheduling Engine**: Factored `OptionalFixedSizeIntervalVar` + `AddNoOverlap` constraint programming model enforcing all 17 hard constraints (no faculty/room/batch double-booking, room capacity, equipment, qualifications, availability, workload caps, consecutive non-break-spanning labs) and optimizing 7 weighted soft objectives.
-- **Independent Timetable Validator**: Separate post-solve verifier that independently checks every hard constraint before any schedule can be marked `validated` or `published`.
-- **Versioned Timetable Lifecycle**: `draft` -> `validated` -> `published` -> `archived` with immutable `TimetableVersion` snapshots and `AuditLog` history.
-- **Multi-View Timetable Explorer & Safe Manual Editing**: Synchronized Batch, Faculty, and Room weekly grids with drag-and-drop + modal editing, backend conflict rejection (`409 Conflict`), and conflict-free alternative suggestions.
-- **Dynamic Minimal-Disruption Conflict Resolution**: Handles Faculty Unavailability and Room Outages without regenerating the whole schedule; performs full-timetable ripple validation and ranks proposals by configurable `DisruptionScore`.
-- **Soft-Constraint Optimizer**: Improves student idle gaps, faculty consecutive teaching fatigue, workload balance, room changes, and weekly spread while strictly preserving hard constraints.
-- **PDF & ICS Exports**: ReportLab landscape PDF generation (Batch, Faculty, Room, Department) and RFC 5545 `.ics` recurring calendar feeds.
-- **Real-Data Analytics Dashboard**: Live database metrics and Recharts visualizations.
+Schedulix provides a public landing experience and three role-based portals connected to the same FastAPI backend and persistent local SQLite database:
 
----
-
-## Technology Stack
-
-- **Backend**: Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, Google OR-Tools CP-SAT, ReportLab, Pytest, HTTPX
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, React Hook Form, Zod, Recharts, Lucide React, Vitest, React Testing Library
-- **Database**: SQLite (`schedulix.db`) by default with `PRAGMA foreign_keys=ON`; extensible via `DATABASE_URL` to PostgreSQL
-
----
-
-## Architecture & Database Structure
-
-See [docs/architecture.md](docs/architecture.md), [docs/algorithm.md](docs/algorithm.md), [docs/api_documentation.md](docs/api_documentation.md), and [docs/demo_guide.md](docs/demo_guide.md).
-
-19 SQLAlchemy entities: `Department`, `AcademicYear`, `Semester`, `Batch`, `Subject`, `Faculty`, `FacultySubjectQualification`, `FacultyAvailability`, `Room`, `RoomAvailability`, `InstitutionalConfiguration`, `Timetable`, `TimetableSession`, `SchedulingJob`, `ConflictReport`, `UnavailabilityReport`, `ReschedulingRecommendation`, `TimetableVersion`, `AuditLog`.
+1. **Public Landing & Role Selection (`/`, `/get-started`)**:
+   - Introduces Schedulix's automated CP-SAT timetable generation and conflict resolution without exposing private administrative or faculty data.
+   - Guides users to Student, Faculty, or Administrator portals.
+2. **Student Portal (`/student`) — Public Read-Only**:
+   - No login required.
+   - Dynamically fetches Departments, Semesters, and Batches/Sections from SQLite.
+   - Displays **only** the latest administrator-published timetable for the selected batch (draft/validated/archived timetables and private faculty data are never exposed).
+3. **Faculty Portal (`/faculty/login`, `/faculty/dashboard`) — Authenticated**:
+   - Secure PBKDF2-HMAC-SHA256 password authentication and signed Bearer JWT session.
+   - **My Timetable**: Weekly grid showing only classes assigned to the authenticated faculty member.
+   - **Dashboard Summaries**: Today's classes, upcoming classes, weekly teaching hours, and request counts.
+   - **Request Leave / Unavailability** & **Request Timetable Change**: Submit requests with optional preferred alternatives (never auto-modifies the timetable).
+   - **My Requests**: Track pending, approved, rejected, or resolved status alongside administrator remarks and decision timestamps.
+4. **Administrator Portal (`/admin/login`, `/admin/dashboard`) — Authenticated**:
+   - Full CRUD for Departments, Batches, Subjects, Faculty (with qualifications, availability, and login account provisioning), Classrooms & Labs, and Institutional Settings.
+   - CSV Bulk Import with two-step validation preview, row-level error CSV download, and SQLite persistence.
+   - **CP-SAT Timetable Generator**: Hard-constraint solver with `OPTIMAL`/`FEASIBLE`/`INFEASIBLE`/`UNKNOWN`/`MODEL_INVALID` handling and independent post-solve validation.
+   - **Timetable Explorer**: Synchronized Batch, Faculty, and Room grids with drag-and-drop and modal editing validated by the backend (`409 Conflict` + conflict-free alternatives on clash).
+   - **Conflict Assistant**: Faculty unavailability and room outage recovery with ripple validation and minimal-disruption ranking.
+   - **Faculty Requests**: Review pending faculty requests, inspect backend-verified conflict-free alternatives, and atomically approve (validating + versioning + auditing) or reject with remarks.
+   - **Analytics & Audit Logs**: Real database metrics and audit trail.
+   - **PDF Timetable Export**: ReportLab landscape PDFs scoped by Batch, Faculty, Room, or Department.
 
 ---
 
-## Windows PowerShell Setup & Startup
+## Project Structure
 
-### 1. Prerequisites
-- Python 3.12+ (`python --version`)
-- Node.js 20+ & npm (`node --version`, `npm --version`)
+```text
+Schedulix/
+├── backend/
+│   ├── alembic/                 # Alembic migration environment & versioned migrations
+│   ├── app/
+│   │   ├── api/                 # FastAPI routers (auth, student, faculty_portal, admin_requests, CRUD, scheduling, etc.)
+│   │   ├── conflict_resolution/ # Dynamic minimal-disruption conflict resolution engine
+│   │   ├── core/                # Config, PBKDF2/JWT security, RBAC auth dependencies, exceptions, logging
+│   │   ├── database/            # SQLAlchemy engine, PRAGMA foreign_keys=ON, SessionLocal, Base
+│   │   ├── exports/             # ReportLab PDF timetable generator
+│   │   ├── models/              # 21 SQLAlchemy ORM models (including User & FacultyRequest)
+│   │   ├── scheduling/          # Slot builder, requirement generator, OR-Tools CP-SAT solver, independent validator
+│   │   ├── schemas/             # Pydantic v2 request/response schemas
+│   │   ├── services/            # Scheduling, timetable editing, CSV import, audit services
+│   │   └── utils/               # Time & day normalization helpers
+│   ├── data/                    # Persistent local SQLite directory (gitignored) -> schedulix.db
+│   ├── tests/                   # Pytest integration, persistence, RBAC, and E2E suites
+│   ├── alembic.ini
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── components/          # Modal, ConfirmDialog, StatusBadge, RequireRole, StateFeedback
+│   │   ├── contexts/            # AuthContext, ToastContext
+│   │   ├── layouts/             # Admin AppLayout with role-aware navigation & sign-out
+│   │   ├── pages/               # Landing, GetStarted, StudentPortal, Login, FacultyDashboard, Admin pages
+│   │   ├── services/            # Axios API client with Bearer token interceptor & blob downloads
+│   │   └── types/               # TypeScript interfaces
+│   └── package.json
+├── sample_data/                 # Consistent institutional sample CSVs
+├── scripts/
+│   ├── backup_database.py       # Safe online SQLite backup tool
+│   ├── create_admin.py          # CLI script to provision/reset administrator login credentials
+│   ├── import_sample_data.py    # Imports sample_data/*.csv through CSV validation service
+│   ├── run_backend.ps1
+│   ├── run_frontend.ps1
+│   └── seed_database.py         # Runs Alembic migrations + imports sample dataset
+└── docs/                        # Architecture, algorithm, API, and demo guides
+```
 
-### 2. Backend Installation & Environment
+---
+
+## Local SQLite Database & Persistence
+
+- **Database Location**: `backend/data/schedulix.db` (resolved to an absolute path from `backend/app/core/config.py`, independent of current working directory).
+- **Foreign Keys & Integrity**: SQLite enforces `PRAGMA foreign_keys=ON` and `PRAGMA busy_timeout=5000` on every connection.
+- **Gitignore**: `backend/data/` is listed in `.gitignore` so local institutional records and user credentials are never committed.
+- **Safe Backup**: Run `.\backend\.venv\Scripts\python.exe scripts\backup_database.py` to create a consistent SQLite hot backup in `backend/data/backups/`.
+- **Portability**: To move the application to another laptop, copy the project folder along with `backend/data/schedulix.db`, install Python/Node dependencies, and run `alembic upgrade head`.
+
+---
+
+## Setup & Startup (Windows PowerShell)
+
+### 1. Backend Installation
 ```powershell
 cd Schedulix\backend
 python -m venv .venv
@@ -51,51 +96,61 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Optionally copy `.env.example` to `.env` in `Schedulix\` to customize `DATABASE_URL` or solver time limits.
-
-### 3. Database Initialization & Sample Data Seeding (One Command)
+### 2. Database Initialization & Sample Data Seeding
+Run Alembic migrations (and optionally import the sample CSV dataset):
 ```powershell
 cd Schedulix\backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+# Optional: seed sample departments, rooms, batches, subjects, faculty & availability
 .\.venv\Scripts\python.exe ..\scripts\seed_database.py
 ```
-This runs `alembic upgrade head` and imports the consistent sample dataset (`sample_data/*.csv`: 3 departments, 9 rooms, 6 batches, 12 subjects, 12 faculty, and availability windows).
 
-### 4. Start Backend Server
+### 3. Initial Administrator Account Setup
+No production administrator password is hardcoded in the source code. Create your initial administrator account with:
+```powershell
+cd Schedulix
+.\backend\.venv\Scripts\python.exe scripts\create_admin.py --email admin@schedulix.edu --name "System Administrator"
+```
+You will be prompted securely for the password (or pass `--password` / `SCHEDULIX_ADMIN_PASSWORD`).
+
+### 4. Faculty Account Creation & Login
+After creating or importing faculty records, an administrator can provision login credentials for any faculty member from **Administrator Portal -> Faculty -> Manage Login (key icon)** or via `POST /api/faculty/{faculty_id}/account`. Faculty members sign in at `/faculty/login` using their institutional faculty email and password.
+
+### 5. Start Backend & Frontend
+Backend (`http://localhost:8000`, Swagger at `http://localhost:8000/docs`):
 ```powershell
 cd Schedulix
 .\scripts\run_backend.ps1
 ```
-Backend runs at `http://localhost:8000` (Swagger docs at `http://localhost:8000/docs`).
-
-### 5. Frontend Installation & Startup (New PowerShell Window)
+Frontend (`http://localhost:5173`):
 ```powershell
 cd Schedulix\frontend
 npm.cmd install
 npm run dev
 ```
-Or use `.\scripts\run_frontend.ps1`. Frontend runs at `http://localhost:5173`.
 
 ---
 
-## Running Automated Tests
+## Core Workflows
 
-### Backend (Pytest)
-```powershell
-cd Schedulix\backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-### Frontend (TypeScript Build & Vitest)
-```powershell
-cd Schedulix\frontend
-npm run build
-npm test
-```
+- **Student Timetable Access**: Visit `/student` (or click **Get Started -> Student Portal**). Choose Department, Semester, and Batch/Section, then click **Go** to view the latest published timetable.
+- **CSV Import**: In Administrator Portal -> **Data Import**, select an entity type (`departments`, `rooms`, `batches`, `subjects`, `faculty`, `faculty_availability`), upload a CSV to preview row-level validation/duplicates/FK checks, download any error CSV, and click **Confirm Import** to persist valid rows to SQLite.
+- **CP-SAT Generation & Hard-Constraint Validation**: **Timetable Generator** builds discrete slots (respecting lunch/breaks/holidays), models all hard constraints in OR-Tools CP-SAT, and runs `validate_timetable_independently()` before allowing `validated` or `published` status transitions.
+- **Faculty Request Approval Workflow**: Faculty submit leave/unavailability or timetable change requests from `/faculty/dashboard`. Administrators review requests in **Faculty Requests**, inspect backend-verified conflict-free alternatives, and either atomically approve (validating hard constraints, updating the session, incrementing timetable version, and recording an audit log) or reject with remarks.
+- **PDF Export**: In **Export Center**, choose the timetable version, select scope (`batch`, `faculty`, `room`, or `department`) and optional entity filter, and click **Download PDF Schedule**.
 
 ---
 
-## Troubleshooting
+## Features Intentionally Removed & Known Limitations
 
-- **Windows Application Control / pip.exe blocked**: Use `.\.venv\Scripts\python.exe -m pip ...` instead of `pip.exe`.
-- **OR-Tools DLL error on older wheels**: `requirements.txt` pins `ortools==9.15.6755`, which is verified on Windows 11 with Python 3.12.
-- **CORS issues**: Ensure `CORS_ORIGINS` includes `http://localhost:5173` and `http://127.0.0.1:5173`.
+- **Removed — ICS Calendar Export**: All RFC 5545 `.ics` routes, services, UI cards, and tests were removed. Export Center now provides **PDF Timetable Export** only.
+- **Removed — Separate Soft-Constraint Optimization**: The standalone Optimization page, `/api/optimization/*` endpoints, soft-preference weights UI, and 20-second optimization budget were removed. CP-SAT timetable generation and independent hard-constraint validation remain fully intact.
+- **Known Limitation**: Because the separate soft-constraint optimization feature and soft-objective minimization were removed, any generated timetable is guaranteed to satisfy all hard constraints (zero clashes, valid rooms, capacities, qualifications, and availability), **but may not be the most balanced or convenient timetable** with respect to student idle gaps, consecutive faculty fatigue, or daily subject spread.
+
+---
+
+## Automated Verification Results
+
+- **Backend (`cd backend; .\.venv\Scripts\python.exe -m pytest -v`)**: **11 passed** (`test_conflicts_and_exports.py`, `test_crud.py`, `test_csv_import.py`, `test_health.py`, `test_portals_and_e2e.py`, `test_scheduling.py`, `test_timetable_edits.py`).
+- **Frontend TypeScript + Vite Build (`cd frontend; npm run build`)**: **Succeeded** (`tsc -b && vite build`).
+- **Frontend Tests (`cd frontend; npm test`)**: **5 passed** (`src/__tests__/App.test.tsx`).

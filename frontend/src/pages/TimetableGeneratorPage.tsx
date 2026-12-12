@@ -4,6 +4,7 @@ import {
   Cpu,
   Play,
   ShieldCheck,
+  Trash2,
   UploadCloud,
   AlertTriangle,
 } from 'lucide-react';
@@ -12,6 +13,7 @@ import type { AcademicYear, Department, Semester, Timetable } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { StatusBadge } from '../components/StatusBadge';
 import { LoadingSpinner } from '../components/StateFeedback';
+import { TimetableDeleteModal } from '../components/TimetableDeleteModal';
 
 export function TimetableGeneratorPage(): React.ReactElement {
   const { notify } = useToast();
@@ -27,6 +29,8 @@ export function TimetableGeneratorPage(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [latestResult, setLatestResult] = useState<Timetable | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState<Timetable | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadInitial = async () => {
     setLoading(true);
@@ -119,6 +123,25 @@ export function TimetableGeneratorPage(): React.ReactElement {
     }
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deletingTarget) return;
+    setDeleting(true);
+    try {
+      const res = await schedulixApi.deleteTimetable(deletingTarget.id);
+      const remaining = await schedulixApi.getTimetables();
+      setTimetables(remaining);
+      if (latestResult?.id === deletingTarget.id) {
+        setLatestResult(remaining[0] || null);
+      }
+      setDeletingTarget(null);
+      notify('success', 'Timetable deleted', res.message);
+    } catch (err) {
+      notify('error', 'Delete failed', extractApiError(err).message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   if (loading) {
     return <LoadingSpinner label="Loading scheduling engine..." />;
   }
@@ -185,11 +208,13 @@ export function TimetableGeneratorPage(): React.ReactElement {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
             >
               <option value="">All Semesters</option>
-              {semesters.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} (Sem {s.semester_number})
-                </option>
-              ))}
+              {semesters
+                .filter((s) => !yearId || s.academic_year_id === Number(yearId))
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Sem {s.semester_number} — {s.name}
+                  </option>
+                ))}
             </select>
           </div>
 
@@ -396,7 +421,7 @@ export function TimetableGeneratorPage(): React.ReactElement {
                     <td className="px-4 py-3 font-semibold text-slate-900">
                       {t.quality_score.toFixed(1)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right whitespace-nowrap space-x-3">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -406,6 +431,18 @@ export function TimetableGeneratorPage(): React.ReactElement {
                         className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
                       >
                         Publish
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete timetable ${t.name} v${t.version}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeletingTarget(t);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-800"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Delete
                       </button>
                     </td>
                   </tr>
@@ -422,6 +459,16 @@ export function TimetableGeneratorPage(): React.ReactElement {
           </div>
         </div>
       </div>
+
+      <TimetableDeleteModal
+        timetable={deletingTarget}
+        years={years}
+        semesters={semesters}
+        departments={departments}
+        deleting={deleting}
+        onClose={() => setDeletingTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.auth import require_admin
 from app.core.exceptions import ConflictError, NotFoundError
 from app.database.session import get_db
 from app.models import (
@@ -21,9 +22,13 @@ from app.schemas.academic import (
     SubjectUpdate,
 )
 from app.schemas.common import DeleteResponse
-from app.services.audit_service import record_audit_log
+from app.services.audit_service import get_or_create_active_config, record_audit_log
 
-router = APIRouter(prefix="/api/subjects", tags=["Subjects"])
+router = APIRouter(
+    prefix="/api/subjects",
+    tags=["Subjects"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _to_subject_read(subject: Subject) -> SubjectRead:
@@ -49,6 +54,7 @@ def _to_subject_read(subject: Subject) -> SubjectRead:
         equipment_requirements=subject.equipment_requirements or [],
         is_demanding=subject.is_demanding,
         department_name=subject.department.name if subject.department else None,
+        semester_name=subject.semester.name if subject.semester else None,
         qualified_faculty_ids=[f.id for f in qual_faculty],
         qualified_faculty=qual_faculty,
         created_at=subject.created_at,
@@ -70,6 +76,7 @@ def _sync_subject_faculty(db: Session, subject_id: int, faculty_ids: List[int]) 
 @router.get("", response_model=List[SubjectRead])
 def list_subjects(
     department_id: Optional[int] = Query(default=None),
+    semester_id: Optional[int] = Query(default=None),
     semester_number: Optional[int] = Query(default=None),
     subject_type: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
@@ -77,10 +84,13 @@ def list_subjects(
 ) -> List[SubjectRead]:
     query = db.query(Subject).options(
         joinedload(Subject.department),
+        joinedload(Subject.semester),
         joinedload(Subject.qualifications).joinedload(FacultySubjectQualification.faculty),
     )
     if department_id is not None:
         query = query.filter(Subject.department_id == department_id)
+    if semester_id is not None:
+        query = query.filter(Subject.semester_id == semester_id)
     if semester_number is not None:
         query = query.filter(Subject.semester_number == semester_number)
     if subject_type:
@@ -98,6 +108,7 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRead:
         db.query(Subject)
         .options(
             joinedload(Subject.department),
+            joinedload(Subject.semester),
             joinedload(Subject.qualifications).joinedload(FacultySubjectQualification.faculty),
         )
         .filter(Subject.id == subject_id)
@@ -112,12 +123,30 @@ def get_subject(subject_id: int, db: Session = Depends(get_db)) -> SubjectRead:
 def create_subject(payload: SubjectCreate, db: Session = Depends(get_db)) -> SubjectRead:
     if not db.get(Department, payload.department_id):
         raise NotFoundError("Department", payload.department_id)
+    sem_id = payload.semester_id
     sem_num = payload.semester_number
-    if payload.semester_id is not None:
-        sem = db.get(Semester, payload.semester_id)
+    if sem_id is not None:
+        sem = db.get(Semester, sem_id)
         if not sem:
-            raise NotFoundError("Semester", payload.semester_id)
+            raise NotFoundError("Semester", sem_id)
         sem_num = sem.semester_number
+    else:
+        config = get_or_create_active_config(db)
+        matched_sem = (
+            db.query(Semester)
+            .filter(
+                Semester.semester_number == sem_num,
+                *(
+                    [Semester.academic_year_id == config.academic_year_id]
+                    if config.academic_year_id
+                    else []
+                ),
+            )
+            .order_by(Semester.id.asc())
+            .first()
+        )
+        if matched_sem:
+            sem_id = matched_sem.id
 
     code = payload.code.strip().upper()
     if db.query(Subject).filter(Subject.code == code).first():
@@ -127,7 +156,7 @@ def create_subject(payload: SubjectCreate, db: Session = Depends(get_db)) -> Sub
         code=code,
         name=payload.name.strip(),
         department_id=payload.department_id,
-        semester_id=payload.semester_id,
+        semester_id=sem_id,
         semester_number=sem_num,
         subject_type=payload.subject_type,
         weekly_lecture_hours=payload.weekly_lecture_hours,
@@ -165,7 +194,24 @@ def update_subject(
         sem = db.get(Semester, data["semester_id"])
         if not sem:
             raise NotFoundError("Semester", data["semester_id"])
-        data.setdefault("semester_number", sem.semester_number)
+        data["semester_number"] = sem.semester_number
+    elif "semester_number" in data and data["semester_number"] is not None:
+        config = get_or_create_active_config(db)
+        matched_sem = (
+            db.query(Semester)
+            .filter(
+                Semester.semester_number == data["semester_number"],
+                *(
+                    [Semester.academic_year_id == config.academic_year_id]
+                    if config.academic_year_id
+                    else []
+                ),
+            )
+            .order_by(Semester.id.asc())
+            .first()
+        )
+        if matched_sem:
+            data["semester_id"] = matched_sem.id
 
     if "code" in data and data["code"]:
         data["code"] = data["code"].strip().upper()

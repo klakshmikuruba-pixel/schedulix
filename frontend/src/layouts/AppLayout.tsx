@@ -1,43 +1,52 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
   BookOpen,
   Building2,
   CalendarDays,
+  ClipboardCheck,
   Cpu,
   DoorOpen,
   Download,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
-  Sparkles,
   Upload,
   Users,
   X,
 } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
-  { to: '/departments', label: 'Departments', icon: Building2 },
-  { to: '/batches', label: 'Batches', icon: GraduationCap },
-  { to: '/subjects', label: 'Subjects', icon: BookOpen },
-  { to: '/faculty', label: 'Faculty', icon: Users },
-  { to: '/rooms', label: 'Classrooms & Labs', icon: DoorOpen },
-  { to: '/import', label: 'Data Import', icon: Upload },
-  { to: '/generator', label: 'Timetable Generator', icon: Cpu },
-  { to: '/explorer', label: 'Timetable Explorer', icon: CalendarDays },
-  { to: '/conflicts', label: 'Conflict Assistant', icon: AlertTriangle },
-  { to: '/optimization', label: 'Optimization', icon: Sparkles },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/exports', label: 'Export Center', icon: Download },
-  { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/admin/departments', label: 'Departments', icon: Building2 },
+  { to: '/admin/batches', label: 'Batches', icon: GraduationCap },
+  { to: '/admin/subjects', label: 'Subjects', icon: BookOpen },
+  { to: '/admin/faculty', label: 'Faculty', icon: Users },
+  { to: '/admin/rooms', label: 'Classrooms & Labs', icon: DoorOpen },
+  { to: '/admin/import', label: 'Data Import', icon: Upload },
+  { to: '/admin/generator', label: 'Timetable Generator', icon: Cpu },
+  { to: '/admin/explorer', label: 'Timetable Explorer', icon: CalendarDays },
+  { to: '/admin/conflicts', label: 'Conflict Assistant', icon: AlertTriangle },
+  { to: '/admin/faculty-requests', label: 'Faculty Requests', icon: ClipboardCheck },
+  { to: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/admin/exports', label: 'Export Center', icon: Download },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppLayout(): React.ReactElement {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/admin/login', { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -85,7 +94,7 @@ export function AppLayout(): React.ReactElement {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.to === '/admin/dashboard'}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -129,11 +138,24 @@ export function AppLayout(): React.ReactElement {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">
+          <div className="flex items-center gap-3 text-xs text-slate-500">
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               CP-SAT Engine Ready
             </span>
+            {user && (
+              <span className="hidden md:inline text-xs font-medium text-slate-700">
+                {user.email}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
           </div>
         </header>
 

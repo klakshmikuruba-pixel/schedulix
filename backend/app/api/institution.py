@@ -3,6 +3,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.core.exceptions import ConflictError, NotFoundError, ValidationDomainError
 from app.database.session import get_db
 from app.models import AcademicYear, AuditLog, Batch, InstitutionalConfiguration, Semester, Subject
@@ -18,10 +19,18 @@ from app.schemas.institution import (
     SemesterRead,
     SemesterUpdate,
 )
-from app.services.audit_service import get_or_create_active_config, record_audit_log
+from app.services.audit_service import (
+    ensure_semesters_for_academic_year,
+    get_or_create_active_config,
+    record_audit_log,
+)
 from app.utils.time_utils import parse_time_minutes
 
-router = APIRouter(prefix="/api", tags=["Institution & Configuration"])
+router = APIRouter(
+    prefix="/api",
+    tags=["Institution & Configuration"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.get("/academic-years", response_model=List[AcademicYearRead])
@@ -46,10 +55,29 @@ def create_academic_year(payload: AcademicYearCreate, db: Session = Depends(get_
     )
     db.add(year)
     db.flush()
+    ensure_semesters_for_academic_year(db, year.id)
     record_audit_log(db, "academic_year", year.id, "create", f"Created academic year {year.name}")
     db.commit()
     db.refresh(year)
     return year
+
+
+@router.post("/academic-years/{year_id}/seed-semesters", response_model=List[SemesterRead])
+def seed_year_semesters(year_id: int, db: Session = Depends(get_db)) -> List[Semester]:
+    """Idempotently ensure semesters 1-8 exist for the specified academic year."""
+    year = db.get(AcademicYear, year_id)
+    if not year:
+        raise NotFoundError("AcademicYear", year_id)
+    sems = ensure_semesters_for_academic_year(db, year.id)
+    record_audit_log(
+        db,
+        "semester",
+        year.id,
+        "seed",
+        f"Ensured semesters 1-8 for academic year {year.name}",
+    )
+    db.commit()
+    return sems
 
 
 @router.put("/academic-years/{year_id}", response_model=AcademicYearRead)
@@ -111,6 +139,18 @@ def create_semester(payload: SemesterCreate, db: Session = Depends(get_db)) -> S
     )
     if dup:
         raise ConflictError(f"Semester '{payload.name}' already exists in '{year.name}'.")
+    dup_num = (
+        db.query(Semester)
+        .filter(
+            Semester.academic_year_id == payload.academic_year_id,
+            Semester.semester_number == payload.semester_number,
+        )
+        .first()
+    )
+    if dup_num:
+        raise ConflictError(
+            f"Semester number {payload.semester_number} already exists in '{year.name}' ('{dup_num.name}')."
+        )
     if payload.is_current:
         db.query(Semester).update({Semester.is_current: False})
     sem = Semester(

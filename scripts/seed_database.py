@@ -19,7 +19,11 @@ def main() -> None:
         check=True,
     )
 
+    from seed_semesters import seed_all_semesters  # noqa: E402
     from import_sample_data import import_all_sample_data  # noqa: E402
+
+    print("Ensuring all 8 semesters exist for academic years...")
+    seed_all_semesters()
 
     print("Importing sample dataset into SQLite...")
     import_all_sample_data()

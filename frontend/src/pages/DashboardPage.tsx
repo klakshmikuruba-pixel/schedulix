@@ -96,21 +96,21 @@ export function DashboardPage(): React.ReactElement {
 
         <div className="flex flex-wrap gap-3">
           <Link
-            to="/import"
+            to="/admin/import"
             className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
           >
             <Upload className="w-4 h-4" />
             Import CSV
           </Link>
           <Link
-            to="/generator"
+            to="/admin/generator"
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors"
           >
             <Cpu className="w-4 h-4" />
             Generate Timetable
           </Link>
           <Link
-            to="/conflicts"
+            to="/admin/conflicts"
             className="inline-flex items-center gap-2 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition-colors"
           >
             <AlertTriangle className="w-4 h-4" />
@@ -140,7 +140,7 @@ export function DashboardPage(): React.ReactElement {
               </strong>
             </span>
             <Link
-              to="/explorer"
+              to="/admin/explorer"
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-800"
             >
               Open Explorer →

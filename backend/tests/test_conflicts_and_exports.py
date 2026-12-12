@@ -1,42 +1,5 @@
 from pathlib import Path
-import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-
-from app.database.session import Base, get_db
-from app.main import app
-
-
-@pytest.fixture()
-def client():
-    engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-
-    @event.listens_for(engine, "connect")
-    def _set_fk(dbapi_conn, _):
-        cursor = dbapi_conn.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON")
-        cursor.close()
-
-    Base.metadata.create_all(bind=engine)
-    TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-    def override_get_db():
-        db = TestingSession()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
 
 
 def _setup_timetable(client: TestClient) -> dict:
@@ -60,7 +23,7 @@ def _setup_timetable(client: TestClient) -> dict:
 
     gen = client.post(
         "/api/scheduling/generate",
-        json={"name": "Conflict & Opt Timetable", "time_limit_seconds": 20},
+        json={"name": "Conflict & Export Timetable", "time_limit_seconds": 20},
     )
     assert gen.status_code == 201
     tt_id = gen.json()["timetable"]["id"]
@@ -90,12 +53,10 @@ def test_faculty_unavailability_and_room_outage_resolution(client: TestClient) -
     assert lec["id"] in fac_conflict["affected_session_ids"]
     recs = fac_conflict["recommendations"]
     assert len(recs) >= 1
-    # Verify ranked by disruption score ascending
     scores = [r["disruption_score"] for r in recs]
     assert scores == sorted(scores)
     assert recs[0]["validation_passed"] is True
 
-    # Approve rank #1 recommendation
     app_res = client.post(f"/api/conflicts/recommendations/{recs[0]['id']}/approve")
     assert app_res.status_code == 200
     assert app_res.json()["validation"]["is_valid"] is True
@@ -129,37 +90,23 @@ def test_faculty_unavailability_and_room_outage_resolution(client: TestClient) -
     assert app_lab.json()["validation"]["is_valid"] is True
 
 
-def test_optimization_exports_and_analytics(client: TestClient) -> None:
+def test_pdf_exports_analytics_and_removed_features(client: TestClient) -> None:
     detail = _setup_timetable(client)
     tt_id = detail["id"]
 
-    # Soft optimization
-    opt_res = client.post(
-        "/api/optimization/run",
-        json={"timetable_id": tt_id, "time_limit_seconds": 20, "apply_immediately": True},
-    )
-    assert opt_res.status_code == 200, opt_res.text
-    opt_data = opt_res.json()
-    assert opt_data["validation"]["is_valid"] is True
-    assert "before" in opt_data and "after" in opt_data
+    # Removed optimization endpoints must return 404
+    assert client.post("/api/optimization/run", json={"timetable_id": tt_id}).status_code == 404
+    assert client.get("/api/optimization/results/1").status_code == 404
 
-    res_lookup = client.get(f"/api/optimization/results/{opt_data['job_id']}")
-    assert res_lookup.status_code == 200
+    # Removed ICS export endpoint must return 404
+    assert client.get(f"/api/export/timetable/{tt_id}/ics?scope=batch").status_code == 404
 
-    # PDF Export (batch, faculty, room, department)
+    # PDF Export (batch, faculty, room, department) remains functional
     for scope in ("batch", "faculty", "room", "department"):
         pdf_res = client.get(f"/api/export/timetable/{tt_id}/pdf?scope={scope}")
         assert pdf_res.status_code == 200
         assert pdf_res.headers["content-type"] == "application/pdf"
         assert pdf_res.content[:4] == b"%PDF"
-
-    # ICS Export (batch, faculty, session)
-    batch_id = detail["sessions"][0]["batch_id"]
-    ics_res = client.get(f"/api/export/timetable/{tt_id}/ics?scope=batch&entity_id={batch_id}")
-    assert ics_res.status_code == 200
-    assert "BEGIN:VCALENDAR" in ics_res.text
-    assert "BEGIN:VEVENT" in ics_res.text
-    assert "END:VCALENDAR" in ics_res.text
 
     # Analytics endpoints
     ov = client.get("/api/analytics/overview")

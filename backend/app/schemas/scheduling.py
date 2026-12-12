@@ -10,7 +10,6 @@ class TimetableGenerateRequest(BaseModel):
     semester_id: Optional[int] = None
     department_id: Optional[int] = None
     time_limit_seconds: int = Field(default=30, ge=2, le=300)
-    soft_weights: Optional[Dict[str, int]] = None
 
 
 class TimetableSessionRead(BaseModel):
@@ -77,6 +76,12 @@ class TimetableRead(BaseModel):
     academic_year_id: Optional[int] = None
     semester_id: Optional[int] = None
     department_id: Optional[int] = None
+    academic_year_name: Optional[str] = None
+    semester_name: Optional[str] = None
+    semester_number: Optional[int] = None
+    department_name: Optional[str] = None
+    department_code: Optional[str] = None
+    batch_names: List[str] = Field(default_factory=list)
     status: str
     solver_status: str
     generation_time_ms: float
@@ -126,8 +131,11 @@ class TimetableVersionRead(BaseModel):
     created_at: datetime
 
 
-class OptimizationRequest(BaseModel):
-    timetable_id: int
-    time_limit_seconds: int = Field(default=20, ge=2, le=180)
-    weights: Optional[Dict[str, int]] = None
-    apply_immediately: bool = False
+class SessionAlternative(BaseModel):
+    day_of_week: str
+    start_time: str
+    end_time: str
+    room_id: int
+    room_name: str
+    faculty_id: int
+    faculty_name: str

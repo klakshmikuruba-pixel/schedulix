@@ -10,6 +10,7 @@ from app.conflict_resolution.engine import (
     report_faculty_unavailability,
     report_room_outage,
 )
+from app.core.auth import require_admin
 from app.core.exceptions import NotFoundError
 from app.database.session import get_db
 from app.models import Batch, ConflictReport, Faculty, Room, Subject, TimetableSession
@@ -20,7 +21,11 @@ from app.schemas.conflicts import (
     RoomOutageRequest,
 )
 
-router = APIRouter(prefix="/api/conflicts", tags=["Conflict Resolution"])
+router = APIRouter(
+    prefix="/api/conflicts",
+    tags=["Conflict Resolution"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _enrich_conflict_read(db: Session, c: ConflictReport) -> ConflictReportRead:

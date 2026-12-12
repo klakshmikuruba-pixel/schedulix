@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { BookOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { extractApiError, schedulixApi } from '../services/api';
-import type { Department, Faculty, Subject } from '../types';
+import type { Department, Faculty, Semester, Subject } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { Modal } from '../components/Modal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -14,7 +14,7 @@ const subjectSchema = z.object({
   code: z.string().min(2, 'Code is required').max(30),
   name: z.string().min(2, 'Name is required').max(180),
   department_id: z.coerce.number().min(1),
-  semester_number: z.coerce.number().min(1).max(12),
+  semester_id: z.coerce.number().min(1, 'Semester is required'),
   subject_type: z.enum(['theory', 'lab', 'theory_and_lab']),
   weekly_lecture_hours: z.coerce.number().min(0).max(20),
   weekly_laboratory_hours: z.coerce.number().min(0).max(20),
@@ -32,10 +32,12 @@ export function SubjectsPage(): React.ReactElement {
   const { notify } = useToast();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [semesters, setSemesters] = useState<Semester[]>([]);
   const [facultyList, setFacultyList] = useState<Faculty[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
+  const [semFilter, setSemFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Subject | null>(null);
   const [deleting, setDeleting] = useState<Subject | null>(null);
@@ -54,23 +56,26 @@ export function SubjectsPage(): React.ReactElement {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [sData, dData, fData] = await Promise.all([
+      const [sData, dData, fData, semData] = await Promise.all([
         schedulixApi.getSubjects({
           department_id: deptFilter ? Number(deptFilter) : undefined,
+          semester_id: semFilter ? Number(semFilter) : undefined,
           search: search || undefined,
         }),
         schedulixApi.getDepartments(),
         schedulixApi.getFaculty(),
+        schedulixApi.getSemesters(),
       ]);
       setSubjects(sData);
       setDepartments(dData);
       setFacultyList(fData);
+      setSemesters(semData);
     } catch (err) {
       notify('error', 'Failed to load subjects', extractApiError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [deptFilter, search, notify]);
+  }, [deptFilter, semFilter, search, notify]);
 
   useEffect(() => {
     loadData();
@@ -79,11 +84,12 @@ export function SubjectsPage(): React.ReactElement {
   const openCreate = () => {
     setEditing(null);
     setSelectedFacultyIds([]);
+    const defaultSem = semesters.find((s) => s.is_current) || semesters[0];
     reset({
       code: '',
       name: '',
       department_id: departments[0]?.id ?? 0,
-      semester_number: 3,
+      semester_id: defaultSem?.id ?? 0,
       subject_type: 'theory',
       weekly_lecture_hours: 3,
       weekly_laboratory_hours: 0,
@@ -100,11 +106,15 @@ export function SubjectsPage(): React.ReactElement {
   const openEdit = (s: Subject) => {
     setEditing(s);
     setSelectedFacultyIds(s.qualified_faculty_ids);
+    const matchedSem =
+      semesters.find((sem) => sem.id === s.semester_id) ||
+      semesters.find((sem) => sem.semester_number === s.semester_number) ||
+      semesters[0];
     reset({
       code: s.code,
       name: s.name,
       department_id: s.department_id,
-      semester_number: s.semester_number,
+      semester_id: matchedSem?.id ?? 0,
       subject_type: s.subject_type,
       weekly_lecture_hours: s.weekly_lecture_hours,
       weekly_laboratory_hours: s.weekly_laboratory_hours,
@@ -131,11 +141,13 @@ export function SubjectsPage(): React.ReactElement {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const selectedSem = semesters.find((sem) => sem.id === values.semester_id);
     const payload = {
       code: values.code,
       name: values.name,
       department_id: values.department_id,
-      semester_number: values.semester_number,
+      semester_id: values.semester_id,
+      semester_number: selectedSem ? selectedSem.semester_number : 1,
       subject_type: values.subject_type,
       weekly_lecture_hours: values.weekly_lecture_hours,
       weekly_laboratory_hours: values.weekly_laboratory_hours,
@@ -227,6 +239,19 @@ export function SubjectsPage(): React.ReactElement {
             </option>
           ))}
         </select>
+        <select
+          aria-label="Filter by semester"
+          value={semFilter}
+          onChange={(e) => setSemFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+        >
+          <option value="">All Semesters (1–8)</option>
+          {semesters.map((s) => (
+            <option key={s.id} value={s.id}>
+              Sem {s.semester_number} — {s.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       {loading ? (
@@ -264,7 +289,11 @@ export function SubjectsPage(): React.ReactElement {
                     </div>
                   </td>
                   <td className="px-5 py-3.5 text-slate-600">
-                    {s.department_name} (Sem {s.semester_number})
+                    <div>{s.department_name}</div>
+                    <div className="text-xs text-slate-500">
+                      Sem {s.semester_number}
+                      {s.semester_name ? ` — ${s.semester_name}` : ''}
+                    </div>
                   </td>
                   <td className="px-5 py-3.5 text-slate-900">
                     {s.weekly_lecture_hours}h lec / {s.weekly_laboratory_hours}h lab
@@ -368,14 +397,22 @@ export function SubjectsPage(): React.ReactElement {
             </div>
             <div>
               <label htmlFor="s-sem" className="block text-sm font-medium text-slate-700 mb-1">
-                Semester #
+                Semester *
               </label>
-              <input
+              <select
                 id="s-sem"
-                type="number"
-                {...register('semester_number')}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
+                {...register('semester_id')}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                {semesters.map((sem) => (
+                  <option key={sem.id} value={sem.id}>
+                    Sem {sem.semester_number} — {sem.name}
+                  </option>
+                ))}
+              </select>
+              {errors.semester_id && (
+                <p className="text-xs text-rose-600 mt-1">{errors.semester_id.message}</p>
+              )}
             </div>
             <div>
               <label htmlFor="s-type" className="block text-sm font-medium text-slate-700 mb-1">

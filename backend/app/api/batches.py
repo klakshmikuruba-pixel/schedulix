@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.auth import require_admin
 from app.core.exceptions import ConflictError, NotFoundError
 from app.database.session import get_db
 from app.models import AcademicYear, Batch, Department, Semester, TimetableSession
@@ -11,7 +12,11 @@ from app.schemas.academic import BatchCreate, BatchRead, BatchUpdate
 from app.schemas.common import DeleteResponse
 from app.services.audit_service import record_audit_log
 
-router = APIRouter(prefix="/api/batches", tags=["Batches"])
+router = APIRouter(
+    prefix="/api/batches",
+    tags=["Batches"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _to_batch_read(batch: Batch) -> BatchRead:

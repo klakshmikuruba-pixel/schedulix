@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.auth import require_admin
 from app.core.exceptions import ConflictError, NotFoundError
+from app.core.security import hash_password
 from app.database.session import get_db
 from app.models import (
     Department,
@@ -13,6 +15,7 @@ from app.models import (
     FacultySubjectQualification,
     Subject,
     TimetableSession,
+    User,
 )
 from app.schemas.academic import (
     AvailabilityWindowSchema,
@@ -21,11 +24,16 @@ from app.schemas.academic import (
     FacultyUpdate,
     QualifiedSubjectSummary,
 )
+from app.schemas.auth import FacultyAccountProvisionRequest, FacultyAccountStatusRead
 from app.schemas.common import DeleteResponse
 from app.services.audit_service import record_audit_log
 from app.utils.time_utils import normalize_day_name
 
-router = APIRouter(prefix="/api/faculty", tags=["Faculty"])
+router = APIRouter(
+    prefix="/api/faculty",
+    tags=["Faculty"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _to_faculty_read(fac: Faculty) -> FacultyRead:
@@ -59,6 +67,7 @@ def _to_faculty_read(fac: Faculty) -> FacultyRead:
         qualified_subject_ids=[s.id for s in qual_subjects],
         qualified_subjects=qual_subjects,
         availability_windows=avail_windows,
+        has_account=fac.user_account is not None,
         created_at=fac.created_at,
         updated_at=fac.updated_at,
     )
@@ -102,6 +111,7 @@ def list_faculty(
         joinedload(Faculty.department),
         joinedload(Faculty.qualifications).joinedload(FacultySubjectQualification.subject),
         joinedload(Faculty.availability_windows),
+        joinedload(Faculty.user_account),
     )
     if department_id is not None:
         query = query.filter(Faculty.department_id == department_id)
@@ -128,6 +138,7 @@ def get_faculty(faculty_id: int, db: Session = Depends(get_db)) -> FacultyRead:
             joinedload(Faculty.department),
             joinedload(Faculty.qualifications).joinedload(FacultySubjectQualification.subject),
             joinedload(Faculty.availability_windows),
+            joinedload(Faculty.user_account),
         )
         .filter(Faculty.id == faculty_id)
         .first()
@@ -163,6 +174,20 @@ def create_faculty(payload: FacultyCreate, db: Session = Depends(get_db)) -> Fac
         _sync_faculty_subjects(db, fac.id, payload.qualified_subject_ids)
     if payload.availability_windows:
         _sync_faculty_availability(db, fac.id, payload.availability_windows)
+    if payload.account_password:
+        existing_user = db.query(User).filter(User.email == email).first()
+        if existing_user:
+            raise ConflictError(f"A user account with email '{email}' already exists.")
+        db.add(
+            User(
+                email=email,
+                full_name=fac.name,
+                password_hash=hash_password(payload.account_password),
+                role="faculty",
+                faculty_id=fac.id,
+                is_active=fac.status == "active",
+            )
+        )
 
     record_audit_log(db, "faculty", fac.id, "create", f"Created faculty {fac.name}")
     db.commit()
@@ -203,8 +228,80 @@ def update_faculty(
         _sync_faculty_availability(db, fac.id, parsed_windows)
 
     record_audit_log(db, "faculty", fac.id, "update", f"Updated faculty {fac.name}")
+    if fac.user_account is not None:
+        fac.user_account.email = fac.email
+        fac.user_account.full_name = fac.name
     db.commit()
     return get_faculty(faculty_id, db)
+
+
+@router.get("/{faculty_id}/account", response_model=FacultyAccountStatusRead)
+def get_faculty_account_status(
+    faculty_id: int, db: Session = Depends(get_db)
+) -> FacultyAccountStatusRead:
+    fac = db.get(Faculty, faculty_id)
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+    user = fac.user_account
+    return FacultyAccountStatusRead(
+        faculty_id=fac.id,
+        has_account=user is not None,
+        email=user.email if user else fac.email,
+        is_active=user.is_active if user else None,
+        last_login_at=user.last_login_at if user else None,
+    )
+
+
+@router.post("/{faculty_id}/account", response_model=FacultyAccountStatusRead)
+def provision_faculty_account(
+    faculty_id: int,
+    payload: FacultyAccountProvisionRequest,
+    db: Session = Depends(get_db),
+) -> FacultyAccountStatusRead:
+    """Create or update login credentials for an existing faculty member."""
+    fac = db.get(Faculty, faculty_id)
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+
+    norm_email = fac.email.strip().lower()
+    user = db.query(User).filter(User.faculty_id == fac.id).first()
+    if user:
+        user.email = norm_email
+        user.full_name = fac.name
+        user.password_hash = hash_password(payload.password)
+        user.is_active = payload.is_active
+        action = "updated"
+    else:
+        dup_email = db.query(User).filter(User.email == norm_email).first()
+        if dup_email:
+            raise ConflictError(f"Email '{fac.email}' is already registered to another user account.")
+        user = User(
+            email=norm_email,
+            full_name=fac.name,
+            password_hash=hash_password(payload.password),
+            role="faculty",
+            faculty_id=fac.id,
+            is_active=payload.is_active,
+        )
+        db.add(user)
+        action = "created"
+
+    record_audit_log(
+        db,
+        "faculty_account",
+        fac.id,
+        action,
+        f"Faculty login account {action} for {fac.name} ({fac.email})",
+    )
+    db.commit()
+    db.refresh(user)
+    return FacultyAccountStatusRead(
+        faculty_id=fac.id,
+        has_account=True,
+        email=user.email,
+        is_active=user.is_active,
+        last_login_at=user.last_login_at,
+    )
 
 
 @router.delete("/{faculty_id}", response_model=DeleteResponse)

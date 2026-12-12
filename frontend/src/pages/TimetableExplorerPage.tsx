@@ -7,6 +7,7 @@ import {
   GripVertical,
   Search,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { extractApiError, schedulixApi } from '../services/api';
 import type {
@@ -23,6 +24,7 @@ import { useToast } from '../contexts/ToastContext';
 import { Modal } from '../components/Modal';
 import { StatusBadge } from '../components/StatusBadge';
 import { EmptyState, LoadingSpinner } from '../components/StateFeedback';
+import { TimetableDeleteModal } from '../components/TimetableDeleteModal';
 
 type ViewMode = 'batch' | 'faculty' | 'room';
 
@@ -56,6 +58,35 @@ export function TimetableExplorerPage(): React.ReactElement {
   const [editAlternatives, setEditAlternatives] = useState<SessionAlternative[]>([]);
   const [savingEdit, setSavingEdit] = useState(false);
   const [draggedSession, setDraggedSession] = useState<TimetableSession | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState<Timetable | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const selectedTimetableObj = useMemo(
+    () => timetables.find((t) => t.id === selectedTimetableId) || null,
+    [timetables, selectedTimetableId]
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!deletingTarget) return;
+    setDeleting(true);
+    try {
+      const res = await schedulixApi.deleteTimetable(deletingTarget.id);
+      const remaining = await schedulixApi.getTimetables();
+      setTimetables(remaining);
+      const next =
+        remaining.find((x) => x.status === 'published') ||
+        remaining.find((x) => x.status === 'validated') ||
+        remaining[0];
+      setSelectedTimetableId(next?.id);
+      if (!next) setGridData(null);
+      setDeletingTarget(null);
+      notify('success', 'Timetable deleted', res.message);
+    } catch (err) {
+      notify('error', 'Delete failed', extractApiError(err).message);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -280,14 +311,27 @@ export function TimetableExplorerPage(): React.ReactElement {
             Inspect synchronized Batch, Faculty, and Room weekly schedules. Drag or click any session to edit with live backend validation.
           </p>
         </div>
-        {gridData && (
-          <div className="flex items-center gap-2">
-            <StatusBadge value={gridData.timetable_status} />
-            <span className="text-xs font-medium text-slate-600">
-              {gridData.timetable_name} (v{gridData.timetable_version})
-            </span>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {gridData && (
+            <>
+              <StatusBadge value={gridData.timetable_status} />
+              <span className="text-xs font-medium text-slate-600">
+                {gridData.timetable_name} (v{gridData.timetable_version})
+              </span>
+            </>
+          )}
+          {selectedTimetableObj && (
+            <button
+              type="button"
+              onClick={() => setDeletingTarget(selectedTimetableObj)}
+              aria-label={`Delete timetable ${selectedTimetableObj.name} v${selectedTimetableObj.version}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete Timetable
+            </button>
+          )}
+        </div>
       </div>
 
       {/* View Tabs & Filters */}
@@ -732,6 +776,14 @@ export function TimetableExplorerPage(): React.ReactElement {
           </div>
         )}
       </Modal>
+
+      <TimetableDeleteModal
+        timetable={deletingTarget}
+        departments={departments}
+        deleting={deleting}
+        onClose={() => setDeletingTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.core.exceptions import ConflictError, NotFoundError
 from app.database.session import get_db
 from app.models import Batch, Department, Faculty, Subject
@@ -11,7 +12,11 @@ from app.schemas.common import DeleteResponse
 from app.schemas.institution import DepartmentCreate, DepartmentRead, DepartmentUpdate
 from app.services.audit_service import record_audit_log
 
-router = APIRouter(prefix="/api/departments", tags=["Departments"])
+router = APIRouter(
+    prefix="/api/departments",
+    tags=["Departments"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.get("", response_model=List[DepartmentRead])

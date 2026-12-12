@@ -15,6 +15,7 @@ venv/
 *.sqlite
 *.sqlite3
 schedulix.db*
+backend/data/
 
 # Node / Frontend
 node_modules/
@@ -25,7 +26,10 @@ frontend/.vite/
 
 # Environment
 .env
+backend/.env
 .env.local
+*DEMO_FACULTY_CREDENTIALS*
+local_credentials*
 
 # Logs & Artifacts
 *.log

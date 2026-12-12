@@ -32,6 +32,7 @@ export function BatchesPage(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState<string>('');
+  const [semFilter, setSemFilter] = useState<string>('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Batch | null>(null);
   const [deleting, setDeleting] = useState<Batch | null>(null);
@@ -52,6 +53,7 @@ export function BatchesPage(): React.ReactElement {
       const [bData, dData, yData, sData] = await Promise.all([
         schedulixApi.getBatches({
           department_id: deptFilter ? Number(deptFilter) : undefined,
+          semester_id: semFilter ? Number(semFilter) : undefined,
           search: search || undefined,
         }),
         schedulixApi.getDepartments(),
@@ -67,7 +69,7 @@ export function BatchesPage(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [deptFilter, search, notify]);
+  }, [deptFilter, semFilter, search, notify]);
 
   useEffect(() => {
     loadData();
@@ -75,11 +77,13 @@ export function BatchesPage(): React.ReactElement {
 
   const openCreate = () => {
     setEditing(null);
+    const defaultSem = semesters.find((s) => s.is_current) || semesters[0];
+    const defaultYear = years.find((y) => y.is_current) || years[0];
     reset({
       name: '',
       department_id: departments[0]?.id ?? 0,
-      academic_year_id: years[0]?.id ?? 0,
-      semester_id: semesters[0]?.id ?? 0,
+      academic_year_id: defaultYear?.id ?? 0,
+      semester_id: defaultSem?.id ?? 0,
       section: 'A',
       student_count: 55,
       status: 'active',
@@ -183,6 +187,24 @@ export function BatchesPage(): React.ReactElement {
             {departments.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.code} — {d.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="batch-sem-filter" className="sr-only">
+            Filter by semester
+          </label>
+          <select
+            id="batch-sem-filter"
+            value={semFilter}
+            onChange={(e) => setSemFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+          >
+            <option value="">All Semesters (1–8)</option>
+            {semesters.map((s) => (
+              <option key={s.id} value={s.id}>
+                Sem {s.semester_number} — {s.name}
               </option>
             ))}
           </select>
@@ -318,7 +340,7 @@ export function BatchesPage(): React.ReactElement {
               >
                 {semesters.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} (Sem {s.semester_number})
+                    Sem {s.semester_number} — {s.name}
                   </option>
                 ))}
               </select>

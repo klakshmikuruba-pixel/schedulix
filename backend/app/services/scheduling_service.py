@@ -5,17 +5,26 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError, NotFoundError, ValidationDomainError
 from app.models import (
+    AcademicYear,
+    Batch,
+    ConflictReport,
+    Department,
     Faculty,
+    FacultyRequest,
     InstitutionalConfiguration,
+    ReschedulingRecommendation,
     Room,
     SchedulingJob,
+    Semester,
     Timetable,
     TimetableSession,
     TimetableVersion,
+    UnavailabilityReport,
 )
 from app.scheduling.cpsat_solver import solve_timetable_cpsat
 from app.scheduling.requirements import generate_session_requirements
 from app.scheduling.validator import compute_quality_metrics, validate_timetable_independently
+from app.schemas.common import DeleteResponse
 from app.schemas.scheduling import (
     TimetableDetailRead,
     TimetableGenerateRequest,
@@ -101,6 +110,25 @@ def generate_timetable(db: Session, payload: TimetableGenerateRequest) -> Dict[s
     config = get_or_create_active_config(db)
     academic_year_id = payload.academic_year_id or config.academic_year_id
     semester_id = payload.semester_id or config.semester_id
+    if payload.semester_id is None:
+        has_batches = (
+            db.query(Batch.id)
+            .filter(
+                Batch.status == "active",
+                Batch.academic_year_id == academic_year_id,
+                Batch.semester_id == semester_id,
+            )
+            .first()
+        )
+        if not has_batches:
+            fallback_batch = (
+                db.query(Batch)
+                .filter(Batch.status == "active", Batch.academic_year_id == academic_year_id)
+                .order_by(Batch.id.asc())
+                .first()
+            )
+            if fallback_batch:
+                semester_id = fallback_batch.semester_id
 
     job = SchedulingJob(
         job_type="generate",
@@ -131,7 +159,6 @@ def generate_timetable(db: Session, payload: TimetableGenerateRequest) -> Dict[s
         rooms=rooms,
         config=config,
         time_limit_seconds=payload.time_limit_seconds,
-        soft_weights_override=payload.soft_weights,
     )
 
     all_diagnostics = req_diagnostics + solve_result.diagnostics
@@ -288,8 +315,150 @@ def get_timetable_detail(db: Session, timetable_id: int) -> TimetableDetailRead:
         .all()
     )
 
-    base = TimetableRead.model_validate(timetable)
+    base = serialize_timetables(db, [timetable])[0]
     return TimetableDetailRead(**base.model_dump(), sessions=[serialize_session(s) for s in sessions])
+
+
+def serialize_timetables(db: Session, timetables: List[Timetable]) -> List[TimetableRead]:
+    """Attach academic year, semester, department, and batch labels to TimetableRead payloads."""
+    if not timetables:
+        return []
+
+    year_ids = {t.academic_year_id for t in timetables if t.academic_year_id is not None}
+    sem_ids = {t.semester_id for t in timetables if t.semester_id is not None}
+    dept_ids = {t.department_id for t in timetables if t.department_id is not None}
+    tt_ids = [t.id for t in timetables]
+
+    years_map = (
+        {y.id: y.name for y in db.query(AcademicYear).filter(AcademicYear.id.in_(year_ids)).all()}
+        if year_ids
+        else {}
+    )
+    sems_map = (
+        {s.id: s for s in db.query(Semester).filter(Semester.id.in_(sem_ids)).all()}
+        if sem_ids
+        else {}
+    )
+    depts_map = (
+        {d.id: d for d in db.query(Department).filter(Department.id.in_(dept_ids)).all()}
+        if dept_ids
+        else {}
+    )
+
+    batches_by_tt: Dict[int, List[str]] = {}
+    session_batch_rows = (
+        db.query(TimetableSession.timetable_id, Batch.name)
+        .join(Batch, TimetableSession.batch_id == Batch.id)
+        .filter(TimetableSession.timetable_id.in_(tt_ids))
+        .distinct()
+        .order_by(Batch.name.asc())
+        .all()
+    )
+    for tt_id, batch_name in session_batch_rows:
+        batches_by_tt.setdefault(tt_id, []).append(batch_name)
+
+    result: List[TimetableRead] = []
+    for t in timetables:
+        base = TimetableRead.model_validate(t)
+        sem = sems_map.get(t.semester_id) if t.semester_id is not None else None
+        dept = depts_map.get(t.department_id) if t.department_id is not None else None
+        result.append(
+            base.model_copy(
+                update={
+                    "academic_year_name": years_map.get(t.academic_year_id)
+                    if t.academic_year_id is not None
+                    else None,
+                    "semester_name": sem.name if sem else None,
+                    "semester_number": sem.semester_number if sem else None,
+                    "department_name": dept.name if dept else None,
+                    "department_code": dept.code if dept else None,
+                    "batch_names": batches_by_tt.get(t.id, []),
+                }
+            )
+        )
+    return result
+
+
+def delete_timetable(db: Session, timetable_id: int, actor_email: str) -> DeleteResponse:
+    """Safely delete a timetable and its owned sessions/versions while preserving audit and request history."""
+    timetable = db.get(Timetable, timetable_id)
+    if not timetable:
+        raise NotFoundError("Timetable", timetable_id)
+
+    enriched = serialize_timetables(db, [timetable])[0]
+    session_ids = [
+        row[0]
+        for row in db.query(TimetableSession.id)
+        .filter(TimetableSession.timetable_id == timetable_id)
+        .all()
+    ]
+    version_count = (
+        db.query(TimetableVersion.id)
+        .filter(TimetableVersion.timetable_id == timetable_id)
+        .count()
+    )
+
+    # Preserve FacultyRequest & SchedulingJob history while clearing foreign-key pointers
+    if session_ids:
+        db.query(FacultyRequest).filter(FacultyRequest.session_id.in_(session_ids)).update(
+            {FacultyRequest.session_id: None}, synchronize_session=False
+        )
+    db.query(FacultyRequest).filter(FacultyRequest.timetable_id == timetable_id).update(
+        {FacultyRequest.timetable_id: None}, synchronize_session=False
+    )
+    db.query(SchedulingJob).filter(SchedulingJob.timetable_id == timetable_id).update(
+        {SchedulingJob.timetable_id: None}, synchronize_session=False
+    )
+
+    # Delete owned conflict, unavailability, version, and session records cleanly
+    db.query(ReschedulingRecommendation).filter(
+        ReschedulingRecommendation.timetable_id == timetable_id
+    ).delete(synchronize_session=False)
+    db.query(ConflictReport).filter(ConflictReport.timetable_id == timetable_id).delete(
+        synchronize_session=False
+    )
+    db.query(UnavailabilityReport).filter(
+        UnavailabilityReport.timetable_id == timetable_id
+    ).delete(synchronize_session=False)
+    db.query(TimetableVersion).filter(TimetableVersion.timetable_id == timetable_id).delete(
+        synchronize_session=False
+    )
+    db.query(TimetableSession).filter(TimetableSession.timetable_id == timetable_id).delete(
+        synchronize_session=False
+    )
+
+    tt_name = timetable.name
+    tt_version = timetable.version
+    tt_status = timetable.status
+    db.delete(timetable)
+
+    record_audit_log(
+        db,
+        entity_type="timetable",
+        entity_id=timetable_id,
+        action="delete",
+        actor=actor_email,
+        summary=f"Deleted timetable '{tt_name}' v{tt_version} ({tt_status}) with {len(session_ids)} session(s)",
+        details={
+            "timetable_id": timetable_id,
+            "name": tt_name,
+            "version": tt_version,
+            "status": tt_status,
+            "academic_year": enriched.academic_year_name,
+            "semester": enriched.semester_name,
+            "department": enriched.department_name or "All Active Departments",
+            "batches": enriched.batch_names,
+            "deleted_sessions": len(session_ids),
+            "deleted_versions": version_count,
+            "deleted_at": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    db.commit()
+    return DeleteResponse(
+        deleted=True,
+        id=timetable_id,
+        message=f"Timetable '{tt_name}' (v{tt_version}) has been deleted.",
+    )
 
 
 def validate_existing_timetable(db: Session, timetable_id: int) -> Dict[str, Any]:

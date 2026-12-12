@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
+import { KeyRound, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
 import { extractApiError, schedulixApi } from '../services/api';
 import type { Department, Faculty, Subject } from '../types';
 import { useToast } from '../contexts/ToastContext';
@@ -39,6 +39,9 @@ export function FacultyPage(): React.ReactElement {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<number[]>([]);
   const [unavailableDays, setUnavailableDays] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [accountTarget, setAccountTarget] = useState<Faculty | null>(null);
+  const [accountPassword, setAccountPassword] = useState('');
+  const [accountActive, setAccountActive] = useState(true);
 
   const {
     register,
@@ -158,6 +161,40 @@ export function FacultyPage(): React.ReactElement {
     }
   };
 
+  const openAccountModal = (f: Faculty) => {
+    setAccountTarget(f);
+    setAccountPassword('');
+    setAccountActive(true);
+  };
+
+  const handleSaveAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!accountTarget) return;
+    if (accountPassword.length < 6) {
+      notify('error', 'Invalid password', 'Password must be at least 6 characters.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await schedulixApi.provisionFacultyAccount(accountTarget.id, {
+        password: accountPassword,
+        is_active: accountActive,
+      });
+      notify(
+        'success',
+        'Faculty login saved',
+        `${accountTarget.email} can now log in to the Faculty Portal.`
+      );
+      setAccountTarget(null);
+      setAccountPassword('');
+      await loadData();
+    } catch (err) {
+      notify('error', 'Account setup failed', extractApiError(err).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -259,9 +296,46 @@ export function FacultyPage(): React.ReactElement {
                     {f.unavailable_days.length ? f.unavailable_days.join(', ') : 'None'}
                   </td>
                   <td className="px-5 py-3.5">
-                    <StatusBadge value={f.status} />
+                    {f.status !== 'active' ? (
+                      <StatusBadge value="inactive" />
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge value="active" />
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            f.has_account
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}
+                        >
+                          {f.has_account ? 'Login Enabled' : 'No Login'}
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td className="px-5 py-3.5 text-right space-x-1 whitespace-nowrap">
+                    {f.status === 'active' && !f.has_account ? (
+                      <button
+                        type="button"
+                        onClick={() => openAccountModal(f)}
+                        aria-label={`Create login for ${f.name}`}
+                        title="Create Faculty Portal Login"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        Create Login
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openAccountModal(f)}
+                        aria-label={`Manage login for ${f.name}`}
+                        title="Manage Faculty Portal Login"
+                        className="inline-flex items-center rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-emerald-600"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openEdit(f)}
@@ -458,6 +532,55 @@ export function FacultyPage(): React.ReactElement {
         message={`Delete "${deleting?.name}"? Faculty assigned to scheduled sessions cannot be deleted.`}
         confirmLabel="Delete"
       />
+
+      <Modal
+        open={Boolean(accountTarget)}
+        onClose={() => setAccountTarget(null)}
+        title={accountTarget ? `Faculty Portal Account: ${accountTarget.name}` : 'Faculty Account'}
+        subtitle={accountTarget ? `Login Email: ${accountTarget.email}` : undefined}
+      >
+        <form onSubmit={handleSaveAccount} className="space-y-4">
+          <div>
+            <label htmlFor="fac-acc-pwd" className="block text-sm font-medium text-slate-700 mb-1">
+              {accountTarget?.has_account ? 'New Password *' : 'Initial Password *'}
+            </label>
+            <input
+              id="fac-acc-pwd"
+              type="password"
+              required
+              minLength={6}
+              value={accountPassword}
+              onChange={(e) => setAccountPassword(e.target.value)}
+              placeholder="Minimum 6 characters"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+          <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={accountActive}
+              onChange={(e) => setAccountActive(e.target.checked)}
+            />
+            Account Active
+          </label>
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setAccountTarget(null)}
+              className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {submitting ? 'Saving...' : 'Save Faculty Credentials'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

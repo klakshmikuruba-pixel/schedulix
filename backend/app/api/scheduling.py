@@ -3,9 +3,11 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.core.exceptions import NotFoundError
 from app.database.session import get_db
-from app.models import SchedulingJob, Timetable, TimetableVersion
+from app.models import SchedulingJob, Timetable, TimetableVersion, User
+from app.schemas.common import DeleteResponse
 from app.schemas.scheduling import (
     SchedulingJobRead,
     TimetableDetailRead,
@@ -15,13 +17,19 @@ from app.schemas.scheduling import (
     ValidationReport,
 )
 from app.services.scheduling_service import (
+    delete_timetable,
     generate_timetable,
     get_timetable_detail,
     publish_timetable,
+    serialize_timetables,
     validate_existing_timetable,
 )
 
-router = APIRouter(prefix="/api/scheduling", tags=["Scheduling Engine"])
+router = APIRouter(
+    prefix="/api/scheduling",
+    tags=["Scheduling Engine"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.post("/generate", status_code=status.HTTP_201_CREATED)
@@ -32,7 +40,7 @@ def trigger_timetable_generation(
     result = generate_timetable(db, payload)
     return {
         "job": SchedulingJobRead.model_validate(result["job"]),
-        "timetable": TimetableRead.model_validate(result["timetable"]),
+        "timetable": serialize_timetables(db, [result["timetable"]])[0],
     }
 
 
@@ -45,8 +53,9 @@ def get_scheduling_job(job_id: int, db: Session = Depends(get_db)) -> Scheduling
 
 
 @router.get("/timetables", response_model=List[TimetableRead])
-def list_timetables(db: Session = Depends(get_db)) -> List[Timetable]:
-    return db.query(Timetable).order_by(Timetable.created_at.desc(), Timetable.id.desc()).all()
+def list_timetables(db: Session = Depends(get_db)) -> List[TimetableRead]:
+    rows = db.query(Timetable).order_by(Timetable.created_at.desc(), Timetable.id.desc()).all()
+    return serialize_timetables(db, rows)
 
 
 @router.get("/timetables/{timetable_id}", response_model=TimetableDetailRead)
@@ -60,8 +69,19 @@ def validate_timetable(timetable_id: int, db: Session = Depends(get_db)) -> dict
 
 
 @router.post("/timetables/{timetable_id}/publish", response_model=TimetableRead)
-def publish_timetable_endpoint(timetable_id: int, db: Session = Depends(get_db)) -> Timetable:
-    return publish_timetable(db, timetable_id)
+def publish_timetable_endpoint(timetable_id: int, db: Session = Depends(get_db)) -> TimetableRead:
+    tt = publish_timetable(db, timetable_id)
+    return serialize_timetables(db, [tt])[0]
+
+
+@router.delete("/timetables/{timetable_id}", response_model=DeleteResponse)
+def delete_timetable_endpoint(
+    timetable_id: int,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> DeleteResponse:
+    """Permanently delete a generated timetable while preserving audit and request history."""
+    return delete_timetable(db, timetable_id, actor_email=current_user.email)
 
 
 @router.get("/timetables/{timetable_id}/versions", response_model=List[TimetableVersionRead])

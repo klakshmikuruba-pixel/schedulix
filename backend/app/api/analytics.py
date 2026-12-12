@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.auth import require_admin
 from app.database.session import get_db
 from app.models import (
     AuditLog,
@@ -20,7 +21,11 @@ from app.scheduling.slot_builder import build_time_slots
 from app.scheduling.validator import compute_quality_metrics
 from app.services.audit_service import get_or_create_active_config
 
-router = APIRouter(prefix="/api/analytics", tags=["Analytics & Dashboard"])
+router = APIRouter(
+    prefix="/api/analytics",
+    tags=["Analytics & Dashboard"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 def _pick_analytics_timetable(db: Session, timetable_id: Optional[int] = None) -> Optional[Timetable]:

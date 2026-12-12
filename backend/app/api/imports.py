@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.database.session import get_db
 from app.services.csv_import_service import (
     TEMPLATE_SCHEMAS,
@@ -10,7 +11,11 @@ from app.services.csv_import_service import (
     preview_csv_import,
 )
 
-router = APIRouter(prefix="/api/import", tags=["CSV Import"])
+router = APIRouter(
+    prefix="/api/import",
+    tags=["CSV Import"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 class ImportConfirmRequest(BaseModel):

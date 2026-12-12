@@ -1,8 +1,67 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
 from app.models import AcademicYear, AuditLog, InstitutionalConfiguration, Semester
+
+STANDARD_SEMESTERS: List[Tuple[int, str]] = [
+    (1, "1st Semester – Odd"),
+    (2, "2nd Semester – Even"),
+    (3, "3rd Semester – Odd"),
+    (4, "4th Semester – Even"),
+    (5, "5th Semester – Odd"),
+    (6, "6th Semester – Even"),
+    (7, "7th Semester – Odd"),
+    (8, "8th Semester – Even"),
+]
+
+
+def ensure_semesters_for_academic_year(
+    db: Session, academic_year_id: int, default_current_number: Optional[int] = None
+) -> List[Semester]:
+    """
+    Idempotently ensure semesters 1-8 exist for the given academic year.
+    Preserves any existing semester records (including their IDs, names, and is_current flags)
+    and does not force any semester as current unless default_current_number is explicitly given.
+    """
+    existing = (
+        db.query(Semester)
+        .filter(Semester.academic_year_id == academic_year_id)
+        .all()
+    )
+    by_number = {s.semester_number: s for s in existing}
+    has_any_current = any(s.is_current for s in existing)
+
+    created_any = False
+    for sem_num, sem_name in STANDARD_SEMESTERS:
+        if sem_num in by_number:
+            continue
+        is_curr = (
+            default_current_number is not None
+            and (not has_any_current)
+            and (sem_num == default_current_number)
+        )
+        if is_curr:
+            has_any_current = True
+        sem = Semester(
+            academic_year_id=academic_year_id,
+            name=sem_name,
+            semester_number=sem_num,
+            is_current=is_curr,
+            status="active",
+        )
+        db.add(sem)
+        created_any = True
+
+    if created_any:
+        db.flush()
+
+    return (
+        db.query(Semester)
+        .filter(Semester.academic_year_id == academic_year_id)
+        .order_by(Semester.semester_number.asc(), Semester.id.asc())
+        .all()
+    )
 
 
 def record_audit_log(
@@ -45,22 +104,8 @@ def get_or_create_active_config(db: Session) -> InstitutionalConfiguration:
         db.add(year)
         db.flush()
 
-    semester = (
-        db.query(Semester)
-        .filter(Semester.academic_year_id == year.id)
-        .order_by(Semester.id.asc())
-        .first()
-    )
-    if semester is None:
-        semester = Semester(
-            academic_year_id=year.id,
-            name="Odd Semester 2026",
-            semester_number=3,
-            is_current=True,
-            status="active",
-        )
-        db.add(semester)
-        db.flush()
+    semesters = ensure_semesters_for_academic_year(db, year.id)
+    semester = next((s for s in semesters if s.is_current), semesters[0])
 
     config = InstitutionalConfiguration(
         institution_name="Schedulix Institute of Technology",

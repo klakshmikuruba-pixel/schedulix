@@ -6,7 +6,7 @@ import {
   FileSpreadsheet,
   Upload,
 } from 'lucide-react';
-import { API_BASE_URL, extractApiError, schedulixApi } from '../services/api';
+import { extractApiError, schedulixApi } from '../services/api';
 import type { CsvImportPreview } from '../types';
 import { useToast } from '../contexts/ToastContext';
 
@@ -80,6 +80,20 @@ export function DataImportPage(): React.ReactElement {
       notify('error', 'Import failed', extractApiError(err).message);
     } finally {
       setConfirming(false);
+    }
+  };
+
+  const downloadTemplate = async () => {
+    try {
+      const blob = await schedulixApi.downloadImportTemplate(entityType);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${entityType}_template.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      notify('error', 'Template download failed', extractApiError(err).message);
     }
   };
 
@@ -161,13 +175,14 @@ export function DataImportPage(): React.ReactElement {
               <Upload className="w-4 h-4" />
               {loading ? 'Validating CSV...' : 'Upload & Preview'}
             </button>
-            <a
-              href={`${API_BASE_URL}/import/templates/${entityType}`}
+            <button
+              type="button"
+              onClick={downloadTemplate}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <Download className="w-4 h-4" />
               Download {entityType} Template
-            </a>
+            </button>
           </div>
         </form>
 

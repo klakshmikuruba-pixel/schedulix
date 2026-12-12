@@ -37,8 +37,16 @@ def get_subjects_for_batch(batch: Batch, subjects: List[Subject]) -> List[Subjec
     for subj in subjects:
         if subj.department_id != batch.department_id:
             continue
-        if subj.semester_id is not None and subj.semester_id == batch.semester_id:
-            matched.append(subj)
+        if subj.semester_id is not None:
+            if subj.semester_id == batch.semester_id:
+                matched.append(subj)
+            elif (
+                batch.semester is not None
+                and subj.semester is not None
+                and subj.semester.academic_year_id != batch.semester.academic_year_id
+                and subj.semester_number == batch.semester.semester_number
+            ):
+                matched.append(subj)
         elif batch_sem_num is not None and subj.semester_number == batch_sem_num:
             matched.append(subj)
     return matched
@@ -68,7 +76,8 @@ def generate_session_requirements(
     batches = batch_q.order_by(Batch.id.asc()).all()
 
     subj_q = db.query(Subject).options(
-        joinedload(Subject.qualifications).joinedload(FacultySubjectQualification.faculty)
+        joinedload(Subject.semester),
+        joinedload(Subject.qualifications).joinedload(FacultySubjectQualification.faculty),
     )
     if department_id is not None:
         subj_q = subj_q.filter(Subject.department_id == department_id)

@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.core.auth import require_admin
 from app.core.exceptions import NotFoundError
 from app.database.session import get_db
 from app.models import TimetableSession
@@ -13,7 +14,11 @@ from app.services.timetable_edit_service import (
     update_session_with_validation,
 )
 
-router = APIRouter(prefix="/api/timetable", tags=["Timetable Explorer & Editing"])
+router = APIRouter(
+    prefix="/api/timetable",
+    tags=["Timetable Explorer & Editing"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 @router.get("/batch/{batch_id}")

@@ -3,17 +3,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.api import (
+    admin_requests,
     analytics,
+    auth,
     batches,
     conflicts,
     departments,
     exports,
     faculty,
+    faculty_portal,
     imports,
     institution,
-    optimization,
     rooms,
     scheduling,
+    student,
     subjects,
     timetable,
 )
@@ -47,6 +50,10 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
 
+    app.include_router(auth.router)
+    app.include_router(student.router)
+    app.include_router(faculty_portal.router)
+    app.include_router(admin_requests.router)
     app.include_router(institution.router)
     app.include_router(departments.router)
     app.include_router(batches.router)
@@ -57,7 +64,6 @@ def create_app() -> FastAPI:
     app.include_router(scheduling.router)
     app.include_router(timetable.router)
     app.include_router(conflicts.router)
-    app.include_router(optimization.router)
     app.include_router(exports.router)
     app.include_router(analytics.router)
 
