@@ -1,0 +1,7 @@
+name,department_code,academic_year,semester,section,student_count,status
+CSE-3A,CSE,2026-2027,3,A,55,active
+CSE-3B,CSE,2026-2027,3,B,52,active
+ECE-3A,ECE,2026-2027,3,A,48,active
+ECE-3B,ECE,2026-2027,3,B,46,active
+ME-3A,ME,2026-2027,3,A,50,active
+ME-3B,ME,2026-2027,3,B,45,active

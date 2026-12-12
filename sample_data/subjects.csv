@@ -1,0 +1,13 @@
+code,name,department_code,semester,subject_type,weekly_lecture_hours,weekly_laboratory_hours,lecture_duration,laboratory_duration,required_room_type,required_lab_room_type,equipment_requirements,is_demanding
+CS301,Data Structures & Algorithms,CSE,3,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS302,Database Management Systems,CSE,3,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS303,Discrete Mathematics & Logic,CSE,3,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS304,Computer Organization,CSE,3,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+EC301,Digital Electronics,ECE,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC302,Signals & Systems,ECE,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC303,Electronic Devices & Circuits,ECE,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,false
+EC304,Microprocessors & Interfacing,ECE,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME301,Engineering Thermodynamics,ME,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME302,Strength of Materials,ME,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME303,CAD & Solid Modeling,ME,3,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME304,Manufacturing Processes,ME,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false

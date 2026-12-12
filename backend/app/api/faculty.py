@@ -1,0 +1,224 @@
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload
+
+from app.core.exceptions import ConflictError, NotFoundError
+from app.database.session import get_db
+from app.models import (
+    Department,
+    Faculty,
+    FacultyAvailability,
+    FacultySubjectQualification,
+    Subject,
+    TimetableSession,
+)
+from app.schemas.academic import (
+    AvailabilityWindowSchema,
+    FacultyCreate,
+    FacultyRead,
+    FacultyUpdate,
+    QualifiedSubjectSummary,
+)
+from app.schemas.common import DeleteResponse
+from app.services.audit_service import record_audit_log
+from app.utils.time_utils import normalize_day_name
+
+router = APIRouter(prefix="/api/faculty", tags=["Faculty"])
+
+
+def _to_faculty_read(fac: Faculty) -> FacultyRead:
+    qual_subjects = [
+        QualifiedSubjectSummary(id=q.subject.id, code=q.subject.code, name=q.subject.name)
+        for q in fac.qualifications
+        if q.subject is not None
+    ]
+    avail_windows = [
+        AvailabilityWindowSchema(
+            day_of_week=w.day_of_week,
+            start_time=w.start_time,
+            end_time=w.end_time,
+            is_available=w.is_available,
+            preference_weight=w.preference_weight,
+        )
+        for w in fac.availability_windows
+    ]
+    return FacultyRead(
+        id=fac.id,
+        name=fac.name,
+        email=fac.email,
+        department_id=fac.department_id,
+        designation=fac.designation,
+        max_weekly_workload=fac.max_weekly_workload,
+        unavailable_days=fac.unavailable_days or [],
+        unavailable_time_slots=fac.unavailable_time_slots or [],
+        preferred_time_window=fac.preferred_time_window,
+        status=fac.status,
+        department_name=fac.department.name if fac.department else None,
+        qualified_subject_ids=[s.id for s in qual_subjects],
+        qualified_subjects=qual_subjects,
+        availability_windows=avail_windows,
+        created_at=fac.created_at,
+        updated_at=fac.updated_at,
+    )
+
+
+def _sync_faculty_subjects(db: Session, faculty_id: int, subject_ids: List[int]) -> None:
+    db.query(FacultySubjectQualification).filter(
+        FacultySubjectQualification.faculty_id == faculty_id
+    ).delete()
+    for sid in sorted(set(subject_ids)):
+        if not db.get(Subject, sid):
+            raise NotFoundError("Subject", sid)
+        db.add(FacultySubjectQualification(faculty_id=faculty_id, subject_id=sid))
+
+
+def _sync_faculty_availability(
+    db: Session, faculty_id: int, windows: List[AvailabilityWindowSchema]
+) -> None:
+    db.query(FacultyAvailability).filter(FacultyAvailability.faculty_id == faculty_id).delete()
+    for w in windows:
+        db.add(
+            FacultyAvailability(
+                faculty_id=faculty_id,
+                day_of_week=normalize_day_name(w.day_of_week),
+                start_time=w.start_time,
+                end_time=w.end_time,
+                is_available=w.is_available,
+                preference_weight=w.preference_weight,
+            )
+        )
+
+
+@router.get("", response_model=List[FacultyRead])
+def list_faculty(
+    department_id: Optional[int] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    search: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> List[FacultyRead]:
+    query = db.query(Faculty).options(
+        joinedload(Faculty.department),
+        joinedload(Faculty.qualifications).joinedload(FacultySubjectQualification.subject),
+        joinedload(Faculty.availability_windows),
+    )
+    if department_id is not None:
+        query = query.filter(Faculty.department_id == department_id)
+    if status_filter:
+        query = query.filter(Faculty.status == status_filter)
+    if search:
+        pattern = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Faculty.name.ilike(pattern),
+                Faculty.email.ilike(pattern),
+                Faculty.designation.ilike(pattern),
+            )
+        )
+    rows = query.order_by(Faculty.name.asc()).all()
+    return [_to_faculty_read(f) for f in rows]
+
+
+@router.get("/{faculty_id}", response_model=FacultyRead)
+def get_faculty(faculty_id: int, db: Session = Depends(get_db)) -> FacultyRead:
+    fac = (
+        db.query(Faculty)
+        .options(
+            joinedload(Faculty.department),
+            joinedload(Faculty.qualifications).joinedload(FacultySubjectQualification.subject),
+            joinedload(Faculty.availability_windows),
+        )
+        .filter(Faculty.id == faculty_id)
+        .first()
+    )
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+    return _to_faculty_read(fac)
+
+
+@router.post("", response_model=FacultyRead, status_code=status.HTTP_201_CREATED)
+def create_faculty(payload: FacultyCreate, db: Session = Depends(get_db)) -> FacultyRead:
+    if not db.get(Department, payload.department_id):
+        raise NotFoundError("Department", payload.department_id)
+    email = payload.email.strip().lower()
+    if db.query(Faculty).filter(Faculty.email == email).first():
+        raise ConflictError(f"Faculty with email '{email}' already exists.")
+
+    fac = Faculty(
+        name=payload.name.strip(),
+        email=email,
+        department_id=payload.department_id,
+        designation=payload.designation.strip(),
+        max_weekly_workload=payload.max_weekly_workload,
+        unavailable_days=[normalize_day_name(d) for d in payload.unavailable_days],
+        unavailable_time_slots=payload.unavailable_time_slots,
+        preferred_time_window=payload.preferred_time_window,
+        status=payload.status,
+    )
+    db.add(fac)
+    db.flush()
+
+    if payload.qualified_subject_ids:
+        _sync_faculty_subjects(db, fac.id, payload.qualified_subject_ids)
+    if payload.availability_windows:
+        _sync_faculty_availability(db, fac.id, payload.availability_windows)
+
+    record_audit_log(db, "faculty", fac.id, "create", f"Created faculty {fac.name}")
+    db.commit()
+    return get_faculty(fac.id, db)
+
+
+@router.put("/{faculty_id}", response_model=FacultyRead)
+def update_faculty(
+    faculty_id: int, payload: FacultyUpdate, db: Session = Depends(get_db)
+) -> FacultyRead:
+    fac = db.get(Faculty, faculty_id)
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+
+    data = payload.model_dump(exclude_unset=True)
+    qual_ids = data.pop("qualified_subject_ids", None)
+    avail_windows = data.pop("availability_windows", None)
+
+    if "department_id" in data and not db.get(Department, data["department_id"]):
+        raise NotFoundError("Department", data["department_id"])
+
+    if "email" in data and data["email"]:
+        data["email"] = data["email"].strip().lower()
+        dup = db.query(Faculty).filter(Faculty.email == data["email"], Faculty.id != faculty_id).first()
+        if dup:
+            raise ConflictError(f"Email '{data['email']}' is already in use.")
+
+    if "unavailable_days" in data and data["unavailable_days"] is not None:
+        data["unavailable_days"] = [normalize_day_name(d) for d in data["unavailable_days"]]
+
+    for k, v in data.items():
+        setattr(fac, k, v)
+
+    if qual_ids is not None:
+        _sync_faculty_subjects(db, fac.id, qual_ids)
+    if avail_windows is not None:
+        parsed_windows = [AvailabilityWindowSchema(**w) if isinstance(w, dict) else w for w in avail_windows]
+        _sync_faculty_availability(db, fac.id, parsed_windows)
+
+    record_audit_log(db, "faculty", fac.id, "update", f"Updated faculty {fac.name}")
+    db.commit()
+    return get_faculty(faculty_id, db)
+
+
+@router.delete("/{faculty_id}", response_model=DeleteResponse)
+def delete_faculty(faculty_id: int, db: Session = Depends(get_db)) -> DeleteResponse:
+    fac = db.get(Faculty, faculty_id)
+    if not fac:
+        raise NotFoundError("Faculty", faculty_id)
+    session_count = db.query(TimetableSession).filter(TimetableSession.faculty_id == faculty_id).count()
+    if session_count:
+        raise ConflictError(
+            f"Cannot delete faculty '{fac.name}' because they are assigned to {session_count} scheduled session(s)."
+        )
+    name = fac.name
+    db.delete(fac)
+    record_audit_log(db, "faculty", faculty_id, "delete", f"Deleted faculty {name}")
+    db.commit()
+    return DeleteResponse(deleted=True, id=faculty_id, message=f"Faculty '{name}' deleted.")

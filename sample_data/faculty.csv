@@ -1,0 +1,13 @@
+name,email,department_code,designation,max_weekly_workload,qualified_subject_codes,unavailable_days,status
+Dr. Anita Sharma,anita.sharma@schedulix.edu,CSE,Professor,18,CS301;CS303,,active
+Prof. Vikram Mehta,vikram.mehta@schedulix.edu,CSE,Associate Professor,18,CS301;CS304,,active
+Dr. Priya Nair,priya.nair@schedulix.edu,CSE,Associate Professor,18,CS302;CS303,,active
+Prof. Rohan Kulkarni,rohan.kulkarni@schedulix.edu,CSE,Assistant Professor,18,CS302;CS304,,active
+Dr. Siddharth Rao,siddharth.rao@schedulix.edu,ECE,Professor,18,EC301;EC302,,active
+Prof. Meera Iyer,meera.iyer@schedulix.edu,ECE,Associate Professor,18,EC301;EC304,,active
+Dr. Arjun Verma,arjun.verma@schedulix.edu,ECE,Associate Professor,18,EC302;EC303,,active
+Prof. Kavita Deshmukh,kavita.deshmukh@schedulix.edu,ECE,Assistant Professor,18,EC303;EC304,,active
+Dr. Rajesh Gupta,rajesh.gupta@schedulix.edu,ME,Professor,18,ME301;ME302,,active
+Prof. Sneha Joshi,sneha.joshi@schedulix.edu,ME,Associate Professor,18,ME302;ME303,,active
+Dr. Amit Tiwari,amit.tiwari@schedulix.edu,ME,Associate Professor,18,ME301;ME304,,active
+Prof. Deepak Bansal,deepak.bansal@schedulix.edu,ME,Assistant Professor,18,ME303;ME304,,active

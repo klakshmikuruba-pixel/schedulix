@@ -1,0 +1,10 @@
+name,building,room_type,capacity,equipment,operational_status
+LH-101,Academic Block A,Classroom,70,Projector;Smart Board,active
+LH-102,Academic Block A,Classroom,70,Projector;Smart Board,active
+LH-201,Academic Block B,Classroom,65,Projector;Whiteboard,active
+LH-202,Academic Block B,Classroom,65,Projector;Whiteboard,active
+CompLab-1,Tech Center,Computer Laboratory,60,Projector;PC Workstations,active
+CompLab-2,Tech Center,Computer Laboratory,60,Projector;PC Workstations,active
+SciLab-1,Engineering Labs,Science Laboratory,60,Projector;Oscilloscopes;Testing Rig,active
+SciLab-2,Engineering Labs,Science Laboratory,60,Projector;Oscilloscopes;Testing Rig,active
+SemHall-1,Main Auditorium Wing,Seminar Hall,120,Projector;Smart Board;Audio System,active
