@@ -1,6 +1,11 @@
+from contextlib import asynccontextmanager
+import os
+
+from alembic import command
+from alembic.config import Config as AlembicConfig
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from app.api import (
     admin_requests,
@@ -20,13 +25,46 @@ from app.api import (
     subjects,
     timetable,
 )
-from app.core.config import get_settings
+from app.core.config import BACKEND_DIR, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
 from app.database.session import engine
 
 settings = get_settings()
 logger = setup_logging(settings.debug)
+
+
+def ensure_database_schema() -> None:
+    """Apply Alembic migrations idempotently at runtime when schema is uninitialized or behind head."""
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    has_alembic = "alembic_version" in tables
+    has_core_tables = {"departments", "users"}.issubset(tables)
+    if not has_alembic and has_core_tables:
+        logger.info("Existing schema detected without alembic_version; skipping migration.")
+        return
+
+    alembic_ini = BACKEND_DIR / "alembic.ini"
+    if not alembic_ini.exists():
+        logger.warning("alembic.ini not found at %s; skipping auto-migration.", alembic_ini)
+        return
+
+    cfg = AlembicConfig(str(alembic_ini))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", settings.resolved_database_url)
+    command.upgrade(cfg, "head")
+    logger.info("Database schema verified at Alembic head.")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Initialize database migrations safely on non-test application startup."""
+    if not os.getenv("PYTEST_CURRENT_TEST"):
+        try:
+            ensure_database_schema()
+        except Exception as exc:  # pragma: no cover
+            logger.exception("Failed to initialize database schema on startup: %s", exc)
+    yield
 
 
 def create_app() -> FastAPI:
@@ -38,6 +76,7 @@ def create_app() -> FastAPI:
         docs_url="/docs",
         redoc_url="/redoc",
         openapi_url="/openapi.json",
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -69,11 +108,14 @@ def create_app() -> FastAPI:
 
     @app.get("/api/health", tags=["Health"])
     def health_check() -> dict:
-        """Verify service and database connectivity."""
+        """Verify service, database connectivity, and core schema readiness."""
         db_status = "ok"
         try:
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
+            tables = set(inspect(engine).get_table_names())
+            if not {"departments", "users"}.issubset(tables):
+                db_status = "schema_missing"
         except Exception as exc:  # pragma: no cover
             db_status = f"error: {exc}"
         return {

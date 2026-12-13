@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    frontend_url: str = ""
 
     solver_time_limit_seconds: int = 30
 
@@ -68,8 +69,18 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        """Parse comma-separated CORS origins."""
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        """Parse normalized CORS origins, disallowing wildcards alongside credentials."""
+        raw_items = list(self.cors_origins.split(","))
+        if self.frontend_url:
+            raw_items.append(self.frontend_url)
+        origins: List[str] = []
+        for item in raw_items:
+            normalized = item.strip().rstrip("/")
+            if not normalized or normalized == "*":
+                continue
+            if normalized not in origins:
+                origins.append(normalized)
+        return origins
 
 
 @lru_cache

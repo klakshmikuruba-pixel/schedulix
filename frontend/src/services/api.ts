@@ -34,8 +34,13 @@ import type {
 export const AUTH_TOKEN_KEY = 'schedulix_auth_token';
 export const AUTH_USER_KEY = 'schedulix_auth_user';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const DEFAULT_API_BASE_URL = import.meta.env.DEV
+  ? '/api'
+  : 'https://schedulix-8h2x.onrender.com/api';
+
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+).replace(/\/+$/, '');
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
