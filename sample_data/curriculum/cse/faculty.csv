@@ -1,0 +1,13 @@
+name,email,department_code,designation,max_weekly_workload,qualified_subject_codes,unavailable_days,status
+Dr. Anita Sharma,anita.sharma@schedulix.edu,CSE,Professor,18,CS301;CS303,,active
+Prof. Vikram Mehta,vikram.mehta@schedulix.edu,CSE,Associate Professor,18,CS301;CS304,,active
+Dr. Priya Nair,priya.nair@schedulix.edu,CSE,Associate Professor,18,CS302;CS303,,active
+Prof. Rohan Kulkarni,rohan.kulkarni@schedulix.edu,CSE,Assistant Professor,18,CS302;CS304,,active
+Dr. Neha Kapoor,neha.kapoor@schedulix.edu,CSE,Professor,18,CS101;CS103;CS201;CS203;CS501;CS503;CS601;CS603,,active
+Prof. Karthik Nair,karthik.nair@schedulix.edu,CSE,Associate Professor,18,CS101;CS104;CS201;CS204;CS501;CS504;CS601;CS604,,active
+Dr. Pooja Kulkarni,pooja.kulkarni@schedulix.edu,CSE,Associate Professor,18,CS102;CS103;CS202;CS203;CS502;CS503;CS602;CS603,,active
+Prof. Vivek Chatterjee,vivek.chatterjee@schedulix.edu,CSE,Assistant Professor,18,CS102;CS104;CS202;CS204;CS502;CS504;CS602;CS604,,active
+Dr. Suresh Menon,suresh.menon@schedulix.edu,CSE,Professor,18,CS401;CS403;CS701;CS703;CS801;CS803,,active
+Prof. Anjali Deshpande,anjali.deshpande@schedulix.edu,CSE,Associate Professor,18,CS401;CS404;CS701;CS704;CS801;CS804,,active
+Dr. Nikhil Saxena,nikhil.saxena@schedulix.edu,CSE,Associate Professor,18,CS402;CS403;CS702;CS703;CS802;CS803,,active
+Prof. Ritu Malhotra,ritu.malhotra@schedulix.edu,CSE,Assistant Professor,18,CS402;CS404;CS702;CS704;CS802;CS804,,active

@@ -1,0 +1,33 @@
+code,name,department_code,semester,subject_type,weekly_lecture_hours,weekly_laboratory_hours,lecture_duration,laboratory_duration,required_room_type,required_lab_room_type,equipment_requirements,is_demanding
+EC101,Basic Electrical Circuits,ECE,1,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC102,Applied Physics for Engineers,ECE,1,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+EC103,Calculus & Differential Equations,ECE,1,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC104,Engineering Graphics & Logic,ECE,1,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC201,Semiconductor Physics & Devices,ECE,2,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC202,Network Analysis & Synthesis,ECE,2,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC203,Complex Variables & Transforms,ECE,2,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC204,C Programming for Embedded Systems,ECE,2,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC301,Digital Electronics,ECE,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC302,Signals & Systems,ECE,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC303,Electronic Devices & Circuits,ECE,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,false
+EC304,Microprocessors & Interfacing,ECE,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC401,Analog Integrated Circuits,ECE,4,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC402,Communication Theory,ECE,4,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC403,Electromagnetic Fields & Waves,ECE,4,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC404,Probability & Random Processes,ECE,4,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC501,Digital Signal Processing,ECE,5,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC502,Microcontroller Architecture,ECE,5,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,false
+EC503,Control Systems Engineering,ECE,5,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC504,Antenna & Wave Propagation,ECE,5,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC601,VLSI Circuit Design,ECE,6,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC602,Embedded Real-Time Systems,ECE,6,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,false
+EC603,Wireless & Mobile Communication,ECE,6,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC604,Information Theory & Coding,ECE,6,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC701,Optical & Fiber Communication,ECE,7,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC702,Microwave & RF Engineering,ECE,7,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC703,Digital Image Processing,ECE,7,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC704,Satellite Navigation Systems,ECE,7,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+EC801,IoT Sensor Networks,ECE,8,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,true
+EC802,Biomedical Signal Acquisition,ECE,8,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Oscilloscopes,false
+EC803,Radar & Sonar Systems,ECE,8,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+EC804,Electronic System Project Seminar,ECE,8,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false

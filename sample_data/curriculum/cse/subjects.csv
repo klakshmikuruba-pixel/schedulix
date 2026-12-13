@@ -1,0 +1,33 @@
+code,name,department_code,semester,subject_type,weekly_lecture_hours,weekly_laboratory_hours,lecture_duration,laboratory_duration,required_room_type,required_lab_room_type,equipment_requirements,is_demanding
+CS101,Programming Fundamentals in C,CSE,1,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS102,Digital Systems & Computer Basics,CSE,1,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+CS103,Engineering Mathematics I,CSE,1,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS104,Technical Communication & Ethics,CSE,1,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS201,Object-Oriented Programming,CSE,2,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS202,Web Foundations & Scripting,CSE,2,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+CS203,Engineering Mathematics II,CSE,2,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS204,Environmental Studies & Computing,CSE,2,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS301,Data Structures & Algorithms,CSE,3,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS302,Database Management Systems,CSE,3,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS303,Discrete Mathematics & Logic,CSE,3,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS304,Computer Organization,CSE,3,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS401,Operating Systems,CSE,4,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS402,Design & Analysis of Algorithms,CSE,4,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS403,Probability & Linear Algebra,CSE,4,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS404,Software Engineering Principles,CSE,4,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS501,Computer Networks,CSE,5,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS502,Machine Learning Systems,CSE,5,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS503,Theory of Computation,CSE,5,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS504,Compiler Design Basics,CSE,5,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS601,Distributed Computing,CSE,6,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS602,Artificial Intelligence,CSE,6,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS603,Information Security & Cryptography,CSE,6,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS604,Cloud Architecture Essentials,CSE,6,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS701,Deep Learning & Neural Networks,CSE,7,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS702,Big Data Analytics,CSE,7,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS703,Network & Web Security,CSE,7,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS704,Human-Computer Interaction,CSE,7,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false
+CS801,Natural Language Processing,CSE,8,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+CS802,DevOps & Microservices,CSE,8,theory_and_lab,3,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+CS803,Quantum Computing Intro,CSE,8,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,true
+CS804,Capstone Systems Seminar,CSE,8,theory,3,0,60,120,Classroom,Computer Laboratory,Projector,false

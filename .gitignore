@@ -20,20 +20,30 @@ backend/data/
 # Node / Frontend
 node_modules/
 frontend/node_modules/
+dist/
+build/
 frontend/dist/
 frontend/.vite/
 *.local
 
 # Environment
 .env
+.env.*
+!.env.example
 backend/.env
 .env.local
 *DEMO_FACULTY_CREDENTIALS*
 local_credentials*
 
-# Logs & Artifacts
+# Logs, Caches & Artifacts
 *.log
+*.tmp
+*.bak
+.coverage
+htmlcov/
 temp/
 tmp/
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db

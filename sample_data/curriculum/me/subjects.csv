@@ -1,0 +1,33 @@
+code,name,department_code,semester,subject_type,weekly_lecture_hours,weekly_laboratory_hours,lecture_duration,laboratory_duration,required_room_type,required_lab_room_type,equipment_requirements,is_demanding
+ME101,Material Testing & Workshop,ME,1,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME102,Engineering Graphics & Drafting,ME,1,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME103,Engineering Mechanics,ME,1,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME104,Applied Chemistry for Materials,ME,1,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME201,Fluid Statics & Dynamics,ME,2,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME202,Parametric Part Design,ME,2,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME203,Engineering Mathematics & Modeling,ME,2,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME204,Engineering Materials Science,ME,2,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME301,Engineering Thermodynamics,ME,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME302,Strength of Materials,ME,3,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME303,CAD & Solid Modeling,ME,3,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME304,Manufacturing Processes,ME,3,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME401,Applied Thermodynamics Lab,ME,4,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME402,Computational Methods in ME,ME,4,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME403,Kinematics of Machinery,ME,4,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME404,Metrology & Quality Control,ME,4,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME501,Heat & Mass Transfer,ME,5,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME502,Finite Element Modeling,ME,5,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,false
+ME503,Dynamics of Machinery,ME,5,theory,3,0,60,120,Classroom,Science Laboratory,Projector,true
+ME504,Machine Component Design,ME,5,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME601,Internal Combustion Engines,ME,6,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME602,CAD/CAM & CNC Programming,ME,6,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+ME603,Turbomachinery Systems,ME,6,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME604,Industrial Engineering & Operations,ME,6,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME701,Refrigeration & Air Conditioning,ME,7,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME702,Robotics & Mechatronics,ME,7,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+ME703,Mechanical Vibrations,ME,7,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME704,Renewable Energy Systems,ME,7,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME801,Automotive Powertrain Engineering,ME,8,theory_and_lab,3,2,60,120,Classroom,Science Laboratory,Projector;Testing Rig,true
+ME802,Computational Fluid Dynamics,ME,8,theory_and_lab,2,2,60,120,Classroom,Computer Laboratory,Projector;PC Workstations,true
+ME803,Additive Manufacturing,ME,8,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false
+ME804,Mechanical Design Seminar,ME,8,theory,3,0,60,120,Classroom,Science Laboratory,Projector,false

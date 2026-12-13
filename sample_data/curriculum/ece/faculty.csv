@@ -1,0 +1,13 @@
+name,email,department_code,designation,max_weekly_workload,qualified_subject_codes,unavailable_days,status
+Dr. Siddharth Rao,siddharth.rao@schedulix.edu,ECE,Professor,18,EC301;EC302,,active
+Prof. Meera Iyer,meera.iyer@schedulix.edu,ECE,Associate Professor,18,EC301;EC304,,active
+Dr. Arjun Verma,arjun.verma@schedulix.edu,ECE,Associate Professor,18,EC302;EC303,,active
+Prof. Kavita Deshmukh,kavita.deshmukh@schedulix.edu,ECE,Assistant Professor,18,EC303;EC304,,active
+Dr. Harishankar Iyer,harishankar.iyer@schedulix.edu,ECE,Professor,18,EC101;EC103;EC201;EC203;EC501;EC503;EC601;EC603,,active
+Prof. Divya Krishnan,divya.krishnan@schedulix.edu,ECE,Associate Professor,18,EC101;EC104;EC201;EC204;EC501;EC504;EC601;EC604,,active
+Dr. Pranav Joshi,pranav.joshi@schedulix.edu,ECE,Associate Professor,18,EC102;EC103;EC202;EC203;EC502;EC503;EC602;EC603,,active
+Prof. Shreya Banerjee,shreya.banerjee@schedulix.edu,ECE,Assistant Professor,18,EC102;EC104;EC202;EC204;EC502;EC504;EC602;EC604,,active
+Dr. Manoj Kulkarni,manoj.kulkarni@schedulix.edu,ECE,Professor,18,EC401;EC403;EC701;EC703;EC801;EC803,,active
+Prof. Swati Bhatia,swati.bhatia@schedulix.edu,ECE,Associate Professor,18,EC401;EC404;EC701;EC704;EC801;EC804,,active
+Dr. Gautam Reddy,gautam.reddy@schedulix.edu,ECE,Associate Professor,18,EC402;EC403;EC702;EC703;EC802;EC803,,active
+Prof. Pallavi Sengupta,pallavi.sengupta@schedulix.edu,ECE,Assistant Professor,18,EC402;EC404;EC702;EC704;EC802;EC804,,active

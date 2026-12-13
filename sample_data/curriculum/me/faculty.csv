@@ -1,0 +1,13 @@
+name,email,department_code,designation,max_weekly_workload,qualified_subject_codes,unavailable_days,status
+Dr. Rajesh Gupta,rajesh.gupta@schedulix.edu,ME,Professor,18,ME301;ME302,,active
+Prof. Sneha Joshi,sneha.joshi@schedulix.edu,ME,Associate Professor,18,ME302;ME303,,active
+Dr. Amit Tiwari,amit.tiwari@schedulix.edu,ME,Associate Professor,18,ME301;ME304,,active
+Prof. Deepak Bansal,deepak.bansal@schedulix.edu,ME,Assistant Professor,18,ME303;ME304,,active
+Dr. Ashok Patil,ashok.patil@schedulix.edu,ME,Professor,18,ME101;ME103;ME201;ME203;ME501;ME503;ME601;ME603,,active
+Prof. Nandini Verma,nandini.verma@schedulix.edu,ME,Associate Professor,18,ME101;ME104;ME201;ME204;ME501;ME504;ME601;ME604,,active
+Dr. Vivek Rao,vivek.rao@schedulix.edu,ME,Associate Professor,18,ME102;ME103;ME202;ME203;ME502;ME503;ME602;ME603,,active
+Prof. Kunal Choudhary,kunal.choudhary@schedulix.edu,ME,Assistant Professor,18,ME102;ME104;ME202;ME204;ME502;ME504;ME602;ME604,,active
+Dr. Rameshwar Sinha,rameshwar.sinha@schedulix.edu,ME,Professor,18,ME401;ME403;ME701;ME703;ME801;ME803,,active
+Prof. Rekha Sharma,rekha.sharma@schedulix.edu,ME,Associate Professor,18,ME401;ME404;ME701;ME704;ME801;ME804,,active
+Dr. Tarun Agarwal,tarun.agarwal@schedulix.edu,ME,Associate Professor,18,ME402;ME403;ME702;ME703;ME802;ME803,,active
+Prof. Aditya Hegde,aditya.hegde@schedulix.edu,ME,Assistant Professor,18,ME402;ME404;ME702;ME704;ME802;ME804,,active
