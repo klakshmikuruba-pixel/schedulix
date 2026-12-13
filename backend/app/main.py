@@ -28,7 +28,10 @@ from app.api import (
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
-from app.database.session import engine
+from app.core.security import hash_password
+from app.database.session import SessionLocal, engine
+from app.models import User
+from app.services.audit_service import record_audit_log
 
 settings = get_settings()
 logger = setup_logging(settings.debug)
@@ -56,12 +59,48 @@ def ensure_database_schema() -> None:
     logger.info("Database schema verified at Alembic head.")
 
 
+def ensure_initial_admin(db_factory=SessionLocal, cfg=None) -> bool:
+    """Create initial admin account from env vars if configured and missing (never overwrites)."""
+    active_cfg = cfg or get_settings()
+    norm_email = active_cfg.schedulix_admin_email.strip().lower()
+    password = active_cfg.schedulix_admin_password
+    if not norm_email or "@" not in norm_email or len(password) < 6:
+        return False
+
+    with db_factory() as db:
+        existing = db.query(User).filter(User.email == norm_email).first()
+        if existing is not None:
+            return False
+        user = User(
+            email=norm_email,
+            full_name=active_cfg.schedulix_admin_name.strip() or "System Administrator",
+            password_hash=hash_password(password),
+            role="admin",
+            faculty_id=None,
+            is_active=True,
+        )
+        db.add(user)
+        db.flush()
+        record_audit_log(
+            db,
+            entity_type="user",
+            entity_id=user.id,
+            action="admin_bootstrap",
+            actor="startup",
+            summary=f"Bootstrapped initial administrator account {norm_email}",
+        )
+        db.commit()
+        logger.info("Bootstrapped initial administrator account for %s.", norm_email)
+        return True
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Initialize database migrations safely on non-test application startup."""
     if not os.getenv("PYTEST_CURRENT_TEST"):
         try:
             ensure_database_schema()
+            ensure_initial_admin()
         except Exception as exc:  # pragma: no cover
             logger.exception("Failed to initialize database schema on startup: %s", exc)
     yield

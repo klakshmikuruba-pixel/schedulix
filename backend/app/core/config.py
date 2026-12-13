@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     # Local-only demo faculty password loaded from .env (never commit real passwords)
     demo_faculty_password: str = ""
 
+    # Optional initial admin bootstrap for headless environments (creates only if missing)
+    schedulix_admin_email: str = ""
+    schedulix_admin_name: str = "System Administrator"
+    schedulix_admin_password: str = ""
+
     model_config = SettingsConfigDict(
         env_file=(str(BACKEND_DIR / ".env"), str(BACKEND_DIR.parent / ".env"), ".env"),
         env_file_encoding="utf-8",

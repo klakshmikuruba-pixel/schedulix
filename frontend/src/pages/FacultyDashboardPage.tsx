@@ -67,15 +67,15 @@ export function FacultyDashboardPage(): React.ReactElement {
       setDashboard(dash);
       setRequests(reqs);
       setRooms(rms);
-      if (dash.weekly_sessions.length > 0 && !chgSessionId) {
-        setChgSessionId(String(dash.weekly_sessions[0].id));
+      if (dash.weekly_sessions.length > 0) {
+        setChgSessionId((prev) => prev || String(dash.weekly_sessions[0].id));
       }
     } catch (err) {
       notify('error', 'Failed to load faculty portal', extractApiError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [notify, chgSessionId]);
+  }, [notify]);
 
   useEffect(() => {
     loadAll();

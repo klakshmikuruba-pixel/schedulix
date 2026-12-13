@@ -1,7 +1,9 @@
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.main import app
+from app.core.security import verify_password
+from app.main import app, ensure_initial_admin
+from app.models import User
 
 
 def test_health_check() -> None:
@@ -25,3 +27,29 @@ def test_cors_origins_normalization_and_wildcard_exclusion() -> None:
         "http://localhost:5173",
         "https://schedulix-web.onrender.com",
     ]
+
+
+def test_ensure_initial_admin_idempotent(db_session_factory) -> None:
+    """Verify env-based initial admin bootstrap creates once and never overwrites."""
+    cfg = Settings(
+        schedulix_admin_email="bootstrap@schedulix.edu",
+        schedulix_admin_name="Bootstrap Admin",
+        schedulix_admin_password="Bootstrap#123",
+    )
+    created = ensure_initial_admin(db_factory=db_session_factory, cfg=cfg)
+    assert created is True
+
+    # Calling again with a different password must NOT overwrite the existing user
+    cfg_second = Settings(
+        schedulix_admin_email="bootstrap@schedulix.edu",
+        schedulix_admin_name="Bootstrap Admin",
+        schedulix_admin_password="DifferentPassword#456",
+    )
+    created_again = ensure_initial_admin(db_factory=db_session_factory, cfg=cfg_second)
+    assert created_again is False
+
+    with db_session_factory() as db:
+        user = db.query(User).filter(User.email == "bootstrap@schedulix.edu").first()
+        assert user is not None
+        assert user.role == "admin"
+        assert verify_password("Bootstrap#123", user.password_hash)
